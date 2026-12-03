@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import {
   KOROVAI,
@@ -442,10 +443,23 @@ function KorovaiControls({ data, act }: { data: HostState; act: Act }) {
       <div className="grid gap-3 md:grid-cols-2">
         {KOROVAI.women.map((woman, index) => (
           <div key={woman.name} className="rounded-xl border border-line p-3">
-            <p className="font-semibold">
-              {woman.name} — {woman.invited ? "✅ кликали" : "❌ не кликали"}
-            </p>
+            <div className="flex items-center gap-3">
+              <Image
+                src={woman.image}
+                alt=""
+                width={48}
+                height={64}
+                className="h-16 w-12 shrink-0 rounded-lg object-cover object-[50%_18%]"
+              />
+              <div>
+                <p className="font-semibold">
+                  {woman.name} — {woman.invited ? "✅ кликали" : "❌ не кликали"}
+                </p>
+                <p className="text-xs text-accent">{woman.subtitle}</p>
+              </div>
+            </div>
             <p className="text-xs text-muted">{woman.text}</p>
+            <p className="mt-1 text-xs">{woman.reason}</p>
             <p className="mt-2 text-xs text-muted">«Покликали б»:</p>
             {SIDE_IDS.map((side) => (
               <Bar key={side} side={side} value={korovai.invited[index][side]} total={korovai.votes[side]} />

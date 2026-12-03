@@ -340,7 +340,7 @@ function Korovai({ state }: { state: PublicState }) {
         {KOROVAI.women.map((woman, index) => (
           <div
             key={woman.name}
-            className={`flex flex-col rounded-3xl border-4 p-6 ${
+            className={`flex flex-col overflow-hidden rounded-3xl border-4 ${
               revealed
                 ? woman.invited
                   ? "border-accent bg-accent-soft"
@@ -348,22 +348,49 @@ function Korovai({ state }: { state: PublicState }) {
                 : "border-line bg-white"
             }`}
           >
-            <p className="font-display text-[52px] leading-none text-accent-deep">{woman.name}</p>
-            <p className="mt-3 text-2xl leading-snug text-muted">{woman.text}</p>
-            <div className="mt-auto space-y-2 pt-4">
+            {/* Після розкриття портрет нижчий: під картками з'являється правило. */}
+            <div
+              className={`relative shrink-0 transition-[height] duration-700 ${
+                revealed ? "h-[170px]" : "h-[250px]"
+              }`}
+            >
+              <Image
+                src={woman.image}
+                alt={woman.name}
+                fill
+                sizes="360px"
+                className="object-cover object-[50%_18%]"
+                priority
+              />
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col px-5 pt-4 pb-5">
+              <p className="font-display text-[48px] leading-none text-accent-deep">{woman.name}</p>
+              <p className="mt-2 text-lg font-semibold uppercase tracking-wider text-accent">
+                {woman.subtitle}
+              </p>
+              {/* Після розкриття історію заміняє пояснення: місця менше, бо внизу правило. */}
               {revealed ? (
-                <p className="text-3xl font-bold">{woman.invited ? "✅ Покликали б" : "❌ Не кликали"}</p>
-              ) : null}
-              {state.korovai.invited
-                ? SIDE_IDS.map((side) => (
-                    <ScreenBar
-                      key={side}
-                      side={side}
-                      value={state.korovai.invited![index][side]}
-                      total={state.korovai.votes[side]}
-                    />
-                  ))
-                : null}
+                <>
+                  <p className="mt-3 text-[28px] font-bold">
+                    {woman.invited ? "✅ Покликали б" : "❌ Не кликали"}
+                  </p>
+                  <p className="mt-1 text-[21px] leading-snug text-foreground">{woman.reason}</p>
+                </>
+              ) : (
+                <p className="mt-3 text-[21px] leading-snug text-muted">{woman.text}</p>
+              )}
+              <div className="mt-auto space-y-2 pt-4">
+                {state.korovai.invited
+                  ? SIDE_IDS.map((side) => (
+                      <ScreenBar
+                        key={side}
+                        side={side}
+                        value={state.korovai.invited![index][side]}
+                        total={state.korovai.votes[side]}
+                      />
+                    ))
+                  : null}
+              </div>
             </div>
           </div>
         ))}

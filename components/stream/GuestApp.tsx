@@ -632,17 +632,30 @@ function KorovaiPanel({ state, me, act }: { state: PublicState; me: Registered; 
                   : "border-red/40 bg-red-soft"
             }`}
           >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="font-display text-2xl text-accent-deep">{woman.name}</p>
-                <p className="text-sm leading-relaxed text-muted">{woman.text}</p>
+            <div className="flex items-start gap-3">
+              <Image
+                src={woman.image}
+                alt={woman.name}
+                width={96}
+                height={128}
+                className="h-32 w-24 shrink-0 rounded-xl object-cover object-[50%_18%]"
+              />
+              <div className="min-w-0">
+                <p className="font-display text-2xl leading-tight text-accent-deep">{woman.name}</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+                  {woman.subtitle}
+                </p>
+                {correct !== null ? (
+                  <p className="mt-2 text-sm font-bold">
+                    {correct ? "✅ Покликали б" : "❌ Не кликали"}
+                  </p>
+                ) : null}
               </div>
-              {correct !== null ? (
-                <span className="shrink-0 text-sm font-bold">
-                  {correct ? "✅ Покликали б" : "❌ Не кликали"}
-                </span>
-              ) : null}
             </div>
+            <p className="mt-3 text-sm leading-relaxed text-muted">{woman.text}</p>
+            {correct !== null ? (
+              <p className="mt-2 text-sm font-medium leading-relaxed">{woman.reason}</p>
+            ) : null}
             {phase !== "intro" ? (
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {[true, false].map((value) => (
