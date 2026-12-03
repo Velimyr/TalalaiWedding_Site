@@ -6,7 +6,7 @@ import { SIDES, type Side } from "@/config/stream";
 /**
  * Опитування стану: сторінки стріму раз на interval перечитують JSON.
  * Вкладка у фоні не опитує — телефон у кишені не витрачає ні трафік, ні
- * ліміти сховища.
+ * ліміти сховища. interval = 0 — лише одне читання; далі — через refresh().
  */
 export function usePoll<T>(url: string, interval: number) {
   const [data, setData] = useState<T | null>(null);
@@ -37,6 +37,7 @@ export function usePoll<T>(url: string, interval: number) {
   useEffect(() => {
     // Перше читання — одразу, далі — за таймером.
     const first = setTimeout(refresh, 0);
+    if (interval <= 0) return () => clearTimeout(first);
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") void refresh();
     }, interval);

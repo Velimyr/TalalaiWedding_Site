@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import OrderForm from "@/components/OrderForm";
 import { AUTHOR, BOOK } from "@/config/book";
 import {
@@ -45,11 +45,20 @@ export default function GuestApp() {
     "/api/stream/state",
     1500,
   );
+  // Стан гостя не опитуємо за таймером: кожне читання — це ~12 команд Redis
+  // на кожного глядача, і на сотнях гостей саме воно зʼїдало б ліміт.
+  // Перечитуємо після власних дій, при зміні блоку й після оголошення фіналу.
   const {
     data: me,
     error: meError,
     setData: setMe,
-  } = usePoll<GuestState>("/api/stream/guest", 15000);
+    refresh: refreshMe,
+  } = usePoll<GuestState>("/api/stream/guest", 0);
+
+  const stageKey = state ? `${state.control.stage}:${Boolean(state.control.finale)}` : "";
+  useEffect(() => {
+    if (stageKey) void refreshMe();
+  }, [stageKey, refreshMe]);
 
   const act: Act = async (body) => {
     const result = await postJson<GuestState>("/api/stream/guest", body);
