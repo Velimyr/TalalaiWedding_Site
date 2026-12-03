@@ -154,7 +154,10 @@ function StageView({ state }: { state: PublicState }) {
       return <Intro title={stage.title} text={stage.text} />;
     case "oldest":
       return control.highlight?.kind === "oldest" ? (
-        <HighlightView highlight={control.highlight} />
+        <HighlightView
+          highlight={control.highlight}
+          elder={control.elder?.subId === control.highlight.subId}
+        />
       ) : (
         <Oldest state={state} />
       );
@@ -259,7 +262,7 @@ const STAMPS = {
   awarded: { text: "⭐ Бал!", className: "border-accent text-accent" },
 } as const;
 
-function HighlightView({ highlight }: { highlight: Highlight }) {
+function HighlightView({ highlight, elder = false }: { highlight: Highlight; elder?: boolean }) {
   const long = highlight.text.length > 220;
   return (
     <div className="flex h-full flex-col justify-center">
@@ -268,6 +271,7 @@ function HighlightView({ highlight }: { highlight: Highlight }) {
       >
         {highlight.year ? (
           <p className={`font-display text-[140px] leading-none ${SIDE_STYLE[highlight.side].text}`}>
+            {elder ? <span className="mr-4">👑</span> : null}
             {highlight.year}
           </p>
         ) : null}
@@ -278,6 +282,11 @@ function HighlightView({ highlight }: { highlight: Highlight }) {
           <span className="font-semibold text-foreground">{highlight.name}</span> ·{" "}
           <span className={SIDE_STYLE[highlight.side].text}>{SIDES[highlight.side].label}</span>
         </p>
+        {elder ? (
+          <div className="stream-stamp absolute -top-16 right-10 rotate-[-6deg] rounded-3xl border-[6px] border-[#c9962b] bg-white px-10 py-3 font-display text-[64px] font-bold leading-tight text-[#a8741a] shadow-2xl">
+            👑 {TITLES.elder}
+          </div>
+        ) : null}
         {highlight.verdict ? (
           <div
             key={highlight.verdict}

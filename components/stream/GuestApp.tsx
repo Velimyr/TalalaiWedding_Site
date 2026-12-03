@@ -340,7 +340,11 @@ function StagePanel({ state, me, act }: { state: PublicState; me: Registered; ac
     case "oldest":
       return (
         <>
-          <HighlightCard highlight={control.highlight} kind="oldest" />
+          <HighlightCard
+            highlight={control.highlight}
+            kind="oldest"
+            elder={control.elder?.subId === control.highlight?.subId}
+          />
           <OldestList state={state} />
           <SubmitBox
             kind="oldest"
@@ -434,16 +438,24 @@ function VerdictStamp({ verdict }: { verdict: Highlight["verdict"] }) {
 function HighlightCard({
   highlight,
   kind,
+  elder = false,
 }: {
   highlight: Highlight | null;
   kind: SubmissionKind;
+  elder?: boolean;
 }) {
   if (!highlight || highlight.kind !== kind) return null;
   return (
     <div className={`${cardBase} border-2 bg-white ${SIDE_STYLE[highlight.side].border}`}>
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs uppercase tracking-[0.22em] text-accent">Зараз на екрані</p>
-        <VerdictStamp verdict={highlight.verdict} />
+        {elder ? (
+          <span className="rounded-full bg-[#c9962b] px-3 py-1 text-sm font-bold text-white">
+            👑 {TITLES.elder}
+          </span>
+        ) : (
+          <VerdictStamp verdict={highlight.verdict} />
+        )}
       </div>
       <p className="mt-2 font-display text-2xl leading-snug text-accent-deep">
         {highlight.year ? (
