@@ -5,9 +5,11 @@ import {
   SIDE_IDS,
   STREAM_LIMITS,
   SUBMISSION_KINDS,
+  isGender,
   isSide,
   isStageId,
   isSubmissionKind,
+  type Gender,
   type Side,
   type SubmissionKind,
 } from "@/config/stream";
@@ -255,9 +257,17 @@ export async function registerGuest(
   const place = clean(input.place, STREAM_LIMITS.place);
   if (!name) throw new StreamError("Як вас звати?");
   if (!place) throw new StreamError("Звідки ви дивитеся?");
+  if (!isGender(input.gender)) throw new StreamError("Оберіть, хто ви: чоловік чи жінка");
   if (!isSide(input.side)) throw new StreamError("Оберіть сторону");
 
-  const guest: Guest = { id, name, place, side: input.side, createdAt: Date.now() };
+  const guest: Guest = {
+    id,
+    name,
+    place,
+    side: input.side,
+    gender: input.gender,
+    createdAt: Date.now(),
+  };
   // hsetnx — подвійне натискання не зарахує гостя двічі.
   if (await kv.hsetnx(KEYS.guests, id, JSON.stringify(guest))) {
     await Promise.all([
@@ -503,11 +513,14 @@ async function titleHolders(kv: Kv) {
   const top = await kv.ztop(KEYS.activity, 200);
   const guests = (await kv.hmget(KEYS.guests, top.map((entry) => entry.member)))
     .map((raw) => parse<Guest>(raw));
-  const pick = (side: Side): TitleHolder | null => {
-    const guest = guests.find((candidate) => candidate?.side === side);
+  // Сховані ведучим гості титулів не отримують.
+  const pick = (gender: Gender): TitleHolder | null => {
+    const guest = guests.find(
+      (candidate) => candidate?.gender === gender && !candidate.hidden,
+    );
     return guest ? { name: guest.name, side: guest.side, place: guest.place } : null;
   };
-  return { groom: pick("groom"), bride: pick("bride") };
+  return { male: pick("male"), female: pick("female") };
 }
 
 /**

@@ -365,7 +365,7 @@ function SubmissionList({
                       disabled={data.control.elder?.subId === sub.id}
                       onClick={() => act({ type: "elder", subId: sub.id })}
                     >
-                      👑 Старійшина (+1)
+                      👑 Староста (+1)
                     </button>
                   </>
                 ) : null}
@@ -576,8 +576,9 @@ function FinaleControls({ data, act }: { data: HostState; act: Act }) {
         «Гірко!» натиснули {data.gorko} {plural(data.gorko, ["раз", "рази", "разів"])}.
       </p>
       <p className="text-muted">
-        Титули: {TITLES.groom} і {TITLES.bride} — найактивніші гості своєї сторони
-        (відповіді, тексти, отримані бали). {TITLES.elder} — той, кого ви обрали в блоці
+        Титули: {TITLES.male} — найактивніший чоловік, {TITLES.female} — найактивніша
+        жінка на все весілля, незалежно від сторони (відповіді, тексти, отримані бали;
+        сховані гості не враховуються). {TITLES.elder} — той, кого ви обрали в блоці
         «Найдавніше весілля». Результат фіксується в момент натискання.
       </p>
       <div className="flex gap-2">
@@ -599,12 +600,17 @@ function FinaleControls({ data, act }: { data: HostState; act: Act }) {
             </span>{" "}
             ({finale.scores.groom} : {finale.scores.bride})
           </p>
-          <p>
-            {TITLES.groom}: {finale.groom ? `${finale.groom.name} (${finale.groom.place})` : "—"}
-          </p>
-          <p>
-            {TITLES.bride}: {finale.bride ? `${finale.bride.name} (${finale.bride.place})` : "—"}
-          </p>
+          {(
+            [
+              [TITLES.male, finale.male],
+              [TITLES.female, finale.female],
+            ] as const
+          ).map(([title, holder]) => (
+            <p key={title}>
+              {title}:{" "}
+              {holder ? `${holder.name} (${holder.place}, ${SIDES[holder.side].short.toLowerCase()})` : "—"}
+            </p>
+          ))}
           <p>
             {TITLES.elder}: {finale.elder ? `${finale.elder.name}, ${finale.elder.year}` : "—"}
           </p>

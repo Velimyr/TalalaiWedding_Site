@@ -550,8 +550,8 @@ function Finale({ state }: { state: PublicState }) {
           <div className="mt-10 grid grid-cols-3 gap-6">
             {(
               [
-                [TITLES.groom, finale.groom],
-                [TITLES.bride, finale.bride],
+                [TITLES.male, finale.male],
+                [TITLES.female, finale.female],
                 [TITLES.elder, finale.elder],
               ] as const
             ).map(([title, holder]) => (

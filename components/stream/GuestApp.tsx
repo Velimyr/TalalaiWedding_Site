@@ -6,6 +6,8 @@ import OrderForm from "@/components/OrderForm";
 import { AUTHOR, BOOK } from "@/config/book";
 import {
   EXCERPTS,
+  GENDERS,
+  GENDER_IDS,
   KOROVAI,
   OLDEST_NOTE,
   REVEAL,
@@ -17,6 +19,7 @@ import {
   TITLES,
   WELCOME,
   stageById,
+  type Gender,
   type Side,
   type SubmissionKind,
 } from "@/config/stream";
@@ -236,6 +239,7 @@ function Scoreboard({
 function Register({ act }: { act: Act }) {
   const [name, setName] = useState("");
   const [place, setPlace] = useState("");
+  const [gender, setGender] = useState<Gender | null>(null);
   const [side, setSide] = useState<Side | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -243,7 +247,7 @@ function Register({ act }: { act: Act }) {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setBusy(true);
-    setError(await act({ action: "register", name, place, side }));
+    setError(await act({ action: "register", name, place, gender, side }));
     setBusy(false);
   };
 
@@ -273,6 +277,30 @@ function Register({ act }: { act: Act }) {
         />
       </label>
       <fieldset className="space-y-2 text-sm">
+        <legend className="mb-1 font-medium">Хто ви?</legend>
+        <div className="grid grid-cols-2 gap-3">
+          {GENDER_IDS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              onClick={() => setGender(option)}
+              className={`rounded-xl border-2 px-3 py-3 font-semibold transition ${
+                gender === option
+                  ? "border-accent bg-accent-soft text-accent-deep"
+                  : "border-line text-muted hover:border-accent/40"
+              }`}
+              aria-pressed={gender === option}
+            >
+              {GENDERS[option]}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-muted">
+          У фіналі найактивніший гість стане старшим боярином, а найактивніша гостя —
+          старшою дружкою.
+        </p>
+      </fieldset>
+      <fieldset className="space-y-2 text-sm">
         <legend className="mb-1 font-medium">З чийого ви боку?</legend>
         <div className="grid grid-cols-2 gap-3">
           {SIDE_IDS.map((option) => (
@@ -294,7 +322,7 @@ function Register({ act }: { act: Act }) {
         <p className="text-xs text-muted">Сторону потім змінити не можна.</p>
       </fieldset>
       {error ? <p className="text-sm text-red">{error}</p> : null}
-      <button className={`${button} w-full`} disabled={busy || !side}>
+      <button className={`${button} w-full`} disabled={busy || !side || !gender}>
         {busy ? "Реєструємо…" : "Я на весіллі!"}
       </button>
     </form>
@@ -863,8 +891,8 @@ function FinalePanel({ state, me }: { state: PublicState; me: Registered }) {
           <ul className="mt-4 space-y-2 text-left">
             {(
               [
-                [TITLES.groom, finale.groom],
-                [TITLES.bride, finale.bride],
+                [TITLES.male, finale.male],
+                [TITLES.female, finale.female],
                 [TITLES.elder, finale.elder],
               ] as const
             ).map(([title, holder]) =>

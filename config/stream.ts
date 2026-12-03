@@ -25,6 +25,16 @@ export const SIDES: Record<
 export const isSide = (value: unknown): value is Side =>
   value === "groom" || value === "bride";
 
+/** Стать гостя — від неї залежить фінальний титул: боярин чи дружка. */
+export type Gender = "male" | "female";
+
+export const GENDER_IDS: readonly Gender[] = ["male", "female"];
+
+export const GENDERS: Record<Gender, string> = { male: "Чоловік", female: "Жінка" };
+
+export const isGender = (value: unknown): value is Gender =>
+  value === "male" || value === "female";
+
 /** Обмеження на те, що пишуть гості. */
 export const STREAM_LIMITS = {
   name: 40,
@@ -96,8 +106,8 @@ export const STAGES = [
     id: "oldest",
     minutes: "50–60",
     title: "Найдавніше весілля в роду",
-    text: "А який найдавніший шлюб знайшли ви у своєму роді? Напишіть рік і хто тоді одружувався. Власник найстарішого запису стане старійшиною весілля, а його стороні дістанеться бал.",
-    host: "Перевіряйте записи, схвалюйте у топ, оберіть старійшину.",
+    text: "А який найдавніший шлюб знайшли ви у своєму роді? Напишіть рік і хто тоді одружувався. Власник найстарішого запису стане старостою весілля, а його стороні дістанеться бал.",
+    host: "Перевіряйте записи, схвалюйте у топ, оберіть старосту.",
   },
   {
     id: "toasts",
@@ -255,9 +265,13 @@ export const riddleById = (id: string) => RIDDLES.find((riddle) => riddle.id ===
  */
 export const EXCERPTS: readonly { title: string; text: string }[] = [];
 
-/** Титули у фіналі. */
+/**
+ * Титули у фіналі. Боярин і дружка — найактивніші чоловік і жінка на все
+ * весілля, незалежно від сторони; староста — власник найдавнішого запису
+ * про шлюб (його обирає ведучий).
+ */
 export const TITLES = {
-  elder: "Старійшина весілля",
-  groom: "Старший боярин",
-  bride: "Головна сваха",
+  elder: "Староста весілля",
+  male: "Старший боярин",
+  female: "Старша дружка",
 } as const;

@@ -1,4 +1,4 @@
-import type { Side, StageId, SubmissionKind } from "@/config/stream";
+import type { Gender, Side, StageId, SubmissionKind } from "@/config/stream";
 
 /**
  * Спільні типи стану стріму: їх читають і роути, і сторінки.
@@ -53,8 +53,10 @@ export type TitleHolder = { name: string; side: Side; place: string };
 export type FinaleResult = {
   winner: Side | "draw";
   scores: Record<Side, number>;
-  groom: TitleHolder | null;
-  bride: TitleHolder | null;
+  /** Старший боярин — найактивніший чоловік. */
+  male: TitleHolder | null;
+  /** Старша дружка — найактивніша жінка. */
+  female: TitleHolder | null;
   elder: OldestEntry | null;
 };
 
@@ -81,6 +83,8 @@ export type Guest = {
   name: string;
   place: string;
   side: Side;
+  /** Необовʼязкове лише для гостей, що зареєструвалися до появи поля. */
+  gender?: Gender;
   hidden?: boolean;
   createdAt: number;
 };
