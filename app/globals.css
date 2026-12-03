@@ -72,3 +72,35 @@
 .font-display {
   font-family: var(--font-display), "Times New Roman", serif;
 }
+
+/* Стрім: печатка «рушник / гарбуз» і поява результатів. */
+@keyframes stream-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.95);
+  }
+}
+
+.stream-stamp {
+  animation: stream-stamp 0.6s ease-out both;
+}
+
+/* Стрім: сердечка «Гірко!», що злітають угору. */
+@keyframes stream-float {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(0.8);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-900px) scale(1.4);
+  }
+}
+
+.stream-float {
+  animation: stream-float 2.6s ease-out both;
+}

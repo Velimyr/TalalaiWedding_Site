@@ -19,6 +19,7 @@ import {
   sendTelegram,
   type NotifyRow,
 } from "@/lib/notify";
+import { countOrder } from "@/lib/stream/store";
 
 export const runtime = "nodejs";
 
@@ -214,6 +215,8 @@ export async function POST(request: Request) {
       ),
       runChannel("telegram", () => sendTelegram(heading, rows)),
       runChannel("email", () => sendEmail(heading, heading, rows)),
+      // Лічильник «громада замовила N книжок» на сторінці стріму.
+      countOrder(order.kind === "gift" ? order.quantity : 1),
     ]);
 
     return NextResponse.json({
