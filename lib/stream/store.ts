@@ -540,7 +540,9 @@ export async function hostAction(kv: Kv, action: Record<string, unknown>) {
       const stats = korovaiStats(await kv.hgetall(KEYS.korovaiTally));
       const winner = leader(stats.accuracy, stats.votes);
       if (!winner) throw new StreamError("Ще ніхто не голосував");
-      if (winner !== "draw") await kv.hincrby(KEYS.scores, winner, 1);
+      // Нічия в короваї — бал обом сторонам.
+      const sides = winner === "draw" ? SIDE_IDS : [winner];
+      await Promise.all(sides.map((side) => kv.hincrby(KEYS.scores, side, 1)));
       control.korovaiScored = true;
       break;
     }
@@ -612,6 +614,14 @@ export async function hostAction(kv: Kv, action: Record<string, unknown>) {
       await saveSubmission(kv, sub);
       if (control.highlight?.subId === sub.id) control.highlight = null;
       control.oldest = control.oldest.filter((entry) => entry.subId !== sub.id);
+      break;
+    }
+    case "unhideSubmission": {
+      const sub = await getSubmission(kv, action.kind, action.subId);
+      if (sub.status === "hidden") {
+        sub.status = "new";
+        await saveSubmission(kv, sub);
+      }
       break;
     }
     case "approveOldest": {

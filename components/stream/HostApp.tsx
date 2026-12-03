@@ -294,7 +294,7 @@ function SubmissionList({
               key={sub.id}
               className={`rounded-xl border p-3 ${
                 onScreen ? "border-accent bg-accent-soft" : "border-line"
-              } ${sub.status === "hidden" ? "opacity-50" : ""}`}
+              } ${sub.status === "hidden" ? "border-dashed bg-surface" : ""}`}
             >
               <div className="flex items-center gap-2 text-xs text-muted">
                 <SideBadge side={sub.side} short />
@@ -302,7 +302,7 @@ function SubmissionList({
                 <span>· {STATUS_LABEL[sub.status]}</span>
                 {onScreen ? <span className="font-bold text-accent">· НА ЕКРАНІ</span> : null}
               </div>
-              <p className="mt-1 text-base">
+              <p className={`mt-1 text-base ${sub.status === "hidden" ? "text-muted line-through" : ""}`}>
                 {sub.year ? <span className="mr-2 font-display text-xl">{sub.year}</span> : null}
                 {sub.text}
               </p>
@@ -377,7 +377,15 @@ function SubmissionList({
                   >
                     Сховати
                   </button>
-                ) : null}
+                ) : (
+                  <button
+                    type="button"
+                    className={btnGhost}
+                    onClick={() => act({ type: "unhideSubmission", kind, subId: sub.id })}
+                  >
+                    Повернути
+                  </button>
+                )}
               </div>
             </li>
           );
@@ -455,7 +463,9 @@ function KorovaiControls({ data, act }: { data: HostState; act: Act }) {
         disabled={data.control.korovaiScored}
         onClick={() => act({ type: "korovaiScore" })}
       >
-        {data.control.korovaiScored ? "Бал за коровай нараховано" : "Нарахувати бал переможцю (+1)"}
+        {data.control.korovaiScored
+          ? "Бал за коровай нараховано"
+          : "Нарахувати бал переможцю (+1; нічия — обом)"}
       </button>
     </section>
   );

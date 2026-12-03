@@ -6,6 +6,19 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 3000
+    },
+    {
+      "name": "dev-memory",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "UPSTASH_REDIS_REST_URL=",
+        "UPSTASH_REDIS_REST_TOKEN=",
+        "KV_REST_API_URL=",
+        "KV_REST_API_TOKEN=",
+        "STREAM_HOST_PASSWORD=",
+        "npm", "run", "dev"
+      ],
+      "port": 3000
     }
   ]
 }

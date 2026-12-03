@@ -6,6 +6,7 @@ import { BOOK } from "@/config/book";
 import {
   EXCERPTS,
   KOROVAI,
+  OLDEST_NOTE,
   REVEAL,
   RIDDLES,
   SIDES,
@@ -152,7 +153,11 @@ function StageView({ state }: { state: PublicState }) {
     case "metrics":
       return <Intro title={stage.title} text={stage.text} />;
     case "oldest":
-      return <Oldest state={state} />;
+      return control.highlight?.kind === "oldest" ? (
+        <HighlightView highlight={control.highlight} />
+      ) : (
+        <Oldest state={state} />
+      );
     case "book":
       return (
         <div className="flex h-full items-center gap-16">
@@ -261,8 +266,13 @@ function HighlightView({ highlight }: { highlight: Highlight }) {
       <div
         className={`relative rounded-[40px] border-4 bg-white p-14 shadow-xl ${SIDE_STYLE[highlight.side].border}`}
       >
+        {highlight.year ? (
+          <p className={`font-display text-[140px] leading-none ${SIDE_STYLE[highlight.side].text}`}>
+            {highlight.year}
+          </p>
+        ) : null}
         <p className={`font-display leading-tight text-accent-deep ${long ? "text-[48px]" : "text-[64px]"}`}>
-          «{highlight.text}»
+          {highlight.year ? highlight.text : `«${highlight.text}»`}
         </p>
         <p className="mt-8 text-3xl text-muted">
           <span className="font-semibold text-foreground">{highlight.name}</span> ·{" "}
@@ -409,9 +419,9 @@ function Riddle({ state }: { state: PublicState }) {
 
 function Oldest({ state }: { state: PublicState }) {
   const { oldest, elder } = state.control;
+  const stage = stageById("oldest");
   if (oldest.length === 0 && !elder) {
-    const stage = stageById("oldest");
-    return <Intro title={stage.title} text={stage.text} />;
+    return <Intro title={stage.title} text={`${stage.text} ${OLDEST_NOTE}`} />;
   }
   return (
     <div className="flex h-full flex-col gap-6">

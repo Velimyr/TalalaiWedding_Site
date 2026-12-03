@@ -7,6 +7,7 @@ import { AUTHOR, BOOK } from "@/config/book";
 import {
   EXCERPTS,
   KOROVAI,
+  OLDEST_NOTE,
   REVEAL,
   RIDDLES,
   SIDES,
@@ -139,18 +140,62 @@ export default function GuestApp() {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
+  const [ordering, setOrdering] = useState(false);
+
+  useEffect(() => {
+    if (!ordering) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOrdering(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [ordering]);
+
   return (
     <div className="min-h-screen bg-surface">
-      <header className="border-b border-line bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-line bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-lg items-center gap-3 px-4 py-3">
-          <Image src={BOOK.logoSrc} alt="" width={40} height={40} className="h-10 w-10" />
-          <div className="leading-tight">
-            <p className="font-display text-xl text-accent-deep">{BOOK.title}</p>
+          <Image src={BOOK.logoSrc} alt="" width={40} height={40} className="h-10 w-10 shrink-0" />
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="truncate font-display text-lg text-accent-deep">{BOOK.title}</p>
             <p className="text-xs text-muted">Весілля в прямому ефірі</p>
           </div>
+          <button
+            type="button"
+            onClick={() => setOrdering(true)}
+            className="shrink-0 rounded-xl bg-red px-3 py-2 text-sm font-semibold text-white transition hover:opacity-90"
+          >
+            Замовити книгу
+          </button>
         </div>
       </header>
       <main className="mx-auto max-w-lg px-4 pb-16 pt-4">{children}</main>
+
+      {/* Форма замовлення доступна з будь-якого блоку стріму, навіть без реєстрації. */}
+      {ordering ? (
+        <div
+          className="fixed inset-0 z-40 overflow-y-auto bg-surface"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Замовити книгу"
+        >
+          <div className="sticky top-0 z-10 border-b border-line bg-white/95 backdrop-blur">
+            <div className="mx-auto flex max-w-lg items-center justify-between gap-3 px-4 py-3">
+              <p className="font-display text-2xl text-accent-deep">Замовити книгу</p>
+              <button
+                type="button"
+                onClick={() => setOrdering(false)}
+                className="rounded-lg px-3 py-2 text-sm font-semibold text-muted transition hover:text-accent"
+              >
+                Повернутися до стріму
+              </button>
+            </div>
+          </div>
+          <div className="mx-auto max-w-lg px-4 py-4">
+            <OrderForm />
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -295,6 +340,7 @@ function StagePanel({ state, me, act }: { state: PublicState; me: Registered; ac
     case "oldest":
       return (
         <>
+          <HighlightCard highlight={control.highlight} kind="oldest" />
           <OldestList state={state} />
           <SubmitBox
             kind="oldest"
@@ -302,6 +348,7 @@ function StagePanel({ state, me, act }: { state: PublicState; me: Registered; ac
             act={act}
             label="Хто тоді одружувався?"
             placeholder="Іван Онищук і Параска Мельник, с. Талалаї"
+            note={OLDEST_NOTE}
             withYear
           />
         </>
@@ -399,7 +446,10 @@ function HighlightCard({
         <VerdictStamp verdict={highlight.verdict} />
       </div>
       <p className="mt-2 font-display text-2xl leading-snug text-accent-deep">
-        «{highlight.text}»
+        {highlight.year ? (
+          <span className={`mr-2 ${SIDE_STYLE[highlight.side].text}`}>{highlight.year}</span>
+        ) : null}
+        {highlight.year ? highlight.text : `«${highlight.text}»`}
       </p>
       <p className="mt-2 flex items-center gap-2 text-sm text-muted">
         {highlight.name} <SideBadge side={highlight.side} short />
@@ -414,6 +464,7 @@ function SubmitBox({
   act,
   label,
   placeholder,
+  note,
   withYear = false,
 }: {
   kind: SubmissionKind;
@@ -421,6 +472,7 @@ function SubmitBox({
   act: Act;
   label: string;
   placeholder: string;
+  note?: string;
   withYear?: boolean;
 }) {
   const [text, setText] = useState("");
@@ -441,7 +493,7 @@ function SubmitBox({
     } else {
       setText("");
       setYear("");
-      setMessage({ ok: true, text: "Надіслано! Ведучі вже читають." });
+      setMessage({ ok: true, text: "Надіслано! Ми вже читаємо." });
     }
   };
 
@@ -455,6 +507,11 @@ function SubmitBox({
 
   return (
     <form onSubmit={submit} className={`${card} space-y-3`}>
+      {note ? (
+        <p className="rounded-lg border border-[#e8892b]/40 bg-[#fdf3e7] px-3 py-2 text-sm text-[#8a4b0f]">
+          ⚠️ {note}
+        </p>
+      ) : null}
       {withYear ? (
         <label className="block space-y-1 text-sm">
           <span className="font-medium">Рік шлюбу</span>
@@ -685,7 +742,7 @@ function RiddlePanel({ state, me, act }: { state: PublicState; me: Registered; a
       </div>
       {error ? <p className="text-sm text-red">{error}</p> : null}
       {phase === "intro" ? (
-        <p className="text-center text-sm text-muted">Камілла зараз відкриє відповіді…</p>
+        <p className="text-center text-sm text-muted">Варіанти відповідей відкриються за мить…</p>
       ) : null}
       {phase === "open" && myAnswer !== undefined ? (
         <p className="text-center text-sm text-accent">Відповідь прийнято!</p>
@@ -758,9 +815,7 @@ function BookPanel({ orders }: { orders: number }) {
           <p className="mt-2 whitespace-pre-line leading-relaxed text-muted">{excerpt.text}</p>
         </blockquote>
       ))}
-      <div className={card}>
-        <OrderForm />
-      </div>
+      <OrderForm />
     </>
   );
 }
