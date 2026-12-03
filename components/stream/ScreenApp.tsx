@@ -28,7 +28,16 @@ import { SIDE_STYLE, percent, plural, usePoll } from "@/components/stream/shared
 const W = 1920;
 const H = 1080;
 
-export default function ScreenApp({ qrSvg, url }: { qrSvg: string; url: string }) {
+type Qrs = {
+  /** QR на сторінку гостя (/stream) — у боковій колонці. */
+  qrSvg: string;
+  url: string;
+  /** QR на форму замовлення на головній — посеред блоку «Книжка». */
+  orderQrSvg: string;
+  orderUrl: string;
+};
+
+export default function ScreenApp(qrs: Qrs) {
   const { data: state, error } = usePoll<PublicState>("/api/stream/state", 1000);
   const [scale, setScale] = useState(1);
 
@@ -46,7 +55,7 @@ export default function ScreenApp({ qrSvg, url }: { qrSvg: string; url: string }
         style={{ width: W, height: H, transform: `scale(${scale})` }}
       >
         {state ? (
-          <Canvas state={state} qrSvg={qrSvg} url={url} />
+          <Canvas state={state} qrs={qrs} />
         ) : (
           <div className="flex h-full items-center justify-center font-display text-6xl text-accent-deep">
             {error?.status === 503 ? "Інтерактив недоступний" : BOOK.title}
@@ -57,8 +66,10 @@ export default function ScreenApp({ qrSvg, url }: { qrSvg: string; url: string }
   );
 }
 
-function Canvas({ state, qrSvg, url }: { state: PublicState; qrSvg: string; url: string }) {
+function Canvas({ state, qrs }: { state: PublicState; qrs: Qrs }) {
   const stage = stageById(state.control.stage);
+  // У блоці «Книжка» замість QR стріму — QR замовлення посеред екрана.
+  const isBook = state.control.stage === "book";
   const totalGuests = state.guests.groom + state.guests.bride;
 
   return (
@@ -95,27 +106,29 @@ function Canvas({ state, qrSvg, url }: { state: PublicState; qrSvg: string; url:
 
       <div className="flex min-h-0 flex-1 gap-10 px-14 pb-12">
         <main className="min-w-0 flex-1">
-          <StageView state={state} />
+          <StageView state={state} qrs={qrs} />
         </main>
-        <aside className="flex w-[330px] shrink-0 flex-col items-center justify-end gap-4 text-center">
-          <div className="rounded-3xl border border-line bg-white p-6 shadow-xl">
-            <div
-              className="h-[250px] w-[250px] [&>svg]:h-full [&>svg]:w-full"
-              dangerouslySetInnerHTML={{ __html: qrSvg }}
-            />
-          </div>
-          <p className="text-2xl font-semibold text-accent-deep">Долучайтеся до весілля</p>
-          <p className="text-xl text-muted">{url}</p>
-          <p className="text-xl text-muted">
-            {totalGuests} {plural(totalGuests, ["гість", "гості", "гостей"])} на весіллі
-          </p>
-        </aside>
+        {isBook ? null : (
+          <aside className="flex w-[330px] shrink-0 flex-col items-center justify-end gap-4 text-center">
+            <div className="rounded-3xl border border-line bg-white p-6 shadow-xl">
+              <div
+                className="h-[250px] w-[250px] [&>svg]:h-full [&>svg]:w-full"
+                dangerouslySetInnerHTML={{ __html: qrs.qrSvg }}
+              />
+            </div>
+            <p className="text-2xl font-semibold text-accent-deep">Долучайтеся до весілля</p>
+            <p className="text-xl text-muted">{qrs.url}</p>
+            <p className="text-xl text-muted">
+              {totalGuests} {plural(totalGuests, ["гість", "гості", "гостей"])} на весіллі
+            </p>
+          </aside>
+        )}
       </div>
     </div>
   );
 }
 
-function StageView({ state }: { state: PublicState }) {
+function StageView({ state, qrs }: { state: PublicState; qrs: Qrs }) {
   const { control } = state;
   const stage = stageById(control.stage);
 
@@ -163,11 +176,28 @@ function StageView({ state }: { state: PublicState }) {
       );
     case "book":
       return (
-        <div className="flex h-full items-center gap-16">
-          <Cover width={400} />
-          <div className="flex-1">
+        <div className="grid h-full grid-cols-[1fr_auto_1fr] items-center gap-16">
+          <div className="flex justify-end">
+            <Cover width={380} />
+          </div>
+          <div className="flex flex-col items-center gap-5 text-center">
+            <p className="text-3xl font-semibold uppercase tracking-[0.2em] text-red">
+              Передзамовлення
+            </p>
+            <div className="rounded-[36px] border-4 border-red/40 bg-white p-8 shadow-2xl">
+              <div
+                className="h-[400px] w-[400px] [&>svg]:h-full [&>svg]:w-full"
+                dangerouslySetInnerHTML={{ __html: qrs.orderQrSvg }}
+              />
+            </div>
+            <p className="text-3xl font-semibold text-accent-deep">
+              Скануйте й замовляйте зі знижкою
+            </p>
+            <p className="text-2xl text-muted">{qrs.orderUrl}</p>
+          </div>
+          <div>
             <p className="text-3xl uppercase tracking-[0.25em] text-accent">Громада вже замовила</p>
-            <p className="font-display text-[240px] leading-none text-accent-deep tabular-nums">
+            <p className="font-display text-[220px] leading-none text-accent-deep tabular-nums">
               {state.orders}
             </p>
             <p className="font-display text-6xl text-accent-deep">
@@ -176,7 +206,6 @@ function StageView({ state }: { state: PublicState }) {
             {EXCERPTS.length === 0 ? null : (
               <p className="mt-6 text-2xl text-muted">Уривки — на сторінці стріму</p>
             )}
-            <p className="mt-8 text-3xl text-muted">Замовляйте зі знижкою на передзамовлення 👉</p>
           </div>
         </div>
       );

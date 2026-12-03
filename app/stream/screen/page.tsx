@@ -13,21 +13,36 @@ export const metadata: Metadata = {
  * екран відкривають на тому ж домені, куди мають прийти глядачі, і QR
  * не поведе на localhost, якщо змінну забули задати.
  */
-async function guestUrl() {
+async function siteOrigin() {
   const list = await headers();
   const host = list.get("x-forwarded-host") ?? list.get("host") ?? "localhost:3000";
   const proto =
     list.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}/stream`;
+  return `${proto}://${host}`;
 }
 
-export default async function StreamScreenPage() {
-  const url = await guestUrl();
-  const qrSvg = await QRCode.toString(url, {
+const qr = (url: string) =>
+  QRCode.toString(url, {
     type: "svg",
     margin: 0,
     errorCorrectionLevel: "M",
     color: { dark: "#0e4a2e", light: "#ffffff" },
   });
-  return <ScreenApp qrSvg={qrSvg} url={url.replace(/^https?:\/\//, "")} />;
+
+const bare = (url: string) => url.replace(/^https?:\/\//, "");
+
+export default async function StreamScreenPage() {
+  const origin = await siteOrigin();
+  const guestUrl = `${origin}/stream`;
+  // Блок «Книжка»: QR веде не на стрім, а на форму замовлення на головній.
+  const orderUrl = `${origin}/#order`;
+  const [qrSvg, orderQrSvg] = await Promise.all([qr(guestUrl), qr(orderUrl)]);
+  return (
+    <ScreenApp
+      qrSvg={qrSvg}
+      url={bare(guestUrl)}
+      orderQrSvg={orderQrSvg}
+      orderUrl={bare(orderUrl)}
+    />
+  );
 }
