@@ -50,18 +50,31 @@ function upstashKv(url: string, token: string): Kv {
     },
     incrby: (key, by) => redis.incrby(key, by),
     hget: async (key, field) => asString(await redis.hget(key, field)),
+    // З automaticDeserialization: false клієнт віддає відповіді Redis як є:
+    // HMGET — масив значень у порядку полів, HGETALL — пласкі пари
+    // [поле, значення, поле, значення…]. Обʼєкт лишається запасним варіантом
+    // на випадок, якщо клієнт колись почне розбирати їх сам.
     hmget: async (key, fields) => {
       if (fields.length === 0) return [];
-      const result = (await redis.hmget(key, ...fields)) as Record<
-        string,
-        unknown
-      > | null;
-      return fields.map((field) => asString(result?.[field]));
+      const result = (await redis.hmget(key, ...fields)) as unknown;
+      if (Array.isArray(result)) return fields.map((_, index) => asString(result[index]));
+      const record = (result ?? {}) as Record<string, unknown>;
+      return fields.map((field) => asString(record[field]));
     },
     hgetall: async (key) => {
-      const result = (await redis.hgetall(key)) as Record<string, unknown> | null;
+      const result = (await redis.hgetall(key)) as unknown;
+      if (Array.isArray(result)) {
+        const out: Record<string, string> = {};
+        for (let i = 0; i + 1 < result.length; i += 2) {
+          out[String(result[i])] = String(result[i + 1]);
+        }
+        return out;
+      }
       return Object.fromEntries(
-        Object.entries(result ?? {}).map(([field, value]) => [field, String(value)]),
+        Object.entries((result ?? {}) as Record<string, unknown>).map(([field, value]) => [
+          field,
+          String(value),
+        ]),
       );
     },
     hset: async (key, field, value) => {

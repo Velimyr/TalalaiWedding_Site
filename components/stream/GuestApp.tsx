@@ -14,6 +14,7 @@ import {
   STAGES,
   STREAM_LIMITS,
   TITLES,
+  WELCOME,
   stageById,
   type Side,
   type SubmissionKind,
@@ -60,9 +61,17 @@ export default function GuestApp() {
     if (stageKey) void refreshMe();
   }, [stageKey, refreshMe]);
 
+  // Публічний стан кешується на CDN, тож щойно зареєстрований гість ще
+  // секунду-дві бачив би свою сторону без себе. Додаємо себе одразу.
+  const [joined, setJoined] = useState<{ side: Side; base: number } | null>(null);
+
   const act: Act = async (body) => {
     const result = await postJson<GuestState>("/api/stream/guest", body);
     if (!result.ok) return result.error;
+    if (body.action === "register" && result.data.registered && state && !me?.registered) {
+      const { side } = result.data.guest;
+      setJoined({ side, base: state.guests[side] });
+    }
     setMe(result.data);
     return null;
   };
@@ -74,12 +83,20 @@ export default function GuestApp() {
     return <Shell><p className="py-16 text-center text-muted">Завантаження…</p></Shell>;
   }
 
+  const guests =
+    joined && state.guests[joined.side] <= joined.base
+      ? { ...state.guests, [joined.side]: joined.base + 1 }
+      : state.guests;
   const stage = stageById(state.control.stage);
   const stageNumber = STAGES.findIndex((item) => item.id === stage.id) + 1;
 
   return (
     <Shell>
-      <Scoreboard state={state} mySide={me.registered ? me.guest.side : null} />
+      <Scoreboard
+        scores={state.scores}
+        guests={guests}
+        mySide={me.registered ? me.guest.side : null}
+      />
 
       {me.registered ? (
         <p className="mt-3 text-center text-sm text-muted">
@@ -101,7 +118,9 @@ export default function GuestApp() {
           {stage.title}
         </h1>
         {stage.id === "reveal" && state.control.revealed ? null : (
-          <p className="mt-2 leading-relaxed text-muted">{stage.text}</p>
+          <p className="mt-2 leading-relaxed text-muted">
+            {me.registered && "joined" in stage ? stage.joined : stage.text}
+          </p>
         )}
       </section>
 
@@ -136,7 +155,15 @@ function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Scoreboard({ state, mySide }: { state: PublicState; mySide: Side | null }) {
+function Scoreboard({
+  scores,
+  guests,
+  mySide,
+}: {
+  scores: PublicState["scores"];
+  guests: PublicState["guests"];
+  mySide: Side | null;
+}) {
   return (
     <div className="grid grid-cols-2 gap-3">
       {SIDE_IDS.map((side) => (
@@ -150,10 +177,10 @@ function Scoreboard({ state, mySide }: { state: PublicState; mySide: Side | null
             {SIDES[side].label}
           </p>
           <p className={`font-display text-4xl leading-none ${SIDE_STYLE[side].text}`}>
-            {state.scores[side]}
+            {scores[side]}
           </p>
           <p className="mt-1 text-xs text-muted">
-            {state.guests[side]} {plural(state.guests[side], ["гість", "гості", "гостей"])}
+            {guests[side]} {plural(guests[side], ["гість", "гості", "гостей"])}
           </p>
         </div>
       ))}
@@ -233,7 +260,17 @@ function StagePanel({ state, me, act }: { state: PublicState; me: Registered; ac
   const { control } = state;
   switch (control.stage) {
     case "gathering":
-      return <Places places={state.places} />;
+      return (
+        <>
+          <div className={`${cardBase} border-2 bg-white ${SIDE_STYLE[me.guest.side].border}`}>
+            <h2 className="font-display text-2xl text-accent-deep">
+              {WELCOME.heading(me.guest.name)}
+            </h2>
+            <p className="mt-2 leading-relaxed text-muted">{WELCOME.text(me.guest.side)}</p>
+          </div>
+          <Places places={state.places} />
+        </>
+      );
     case "reveal":
       return control.revealed ? <RevealPanel /> : null;
     case "matchmaking":
