@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import OrderForm from "@/components/OrderForm";
 import { AUTHOR, BOOK } from "@/config/book";
 import {
@@ -16,6 +16,7 @@ import {
   SIDE_IDS,
   STAGES,
   STREAM_LIMITS,
+  TEXTS,
   TITLES,
   WELCOME,
   stageById,
@@ -29,7 +30,6 @@ import {
   SIDE_STYLE,
   SideBadge,
   percent,
-  plural,
   postJson,
   usePoll,
 } from "@/components/stream/shared";
@@ -81,10 +81,10 @@ export default function GuestApp() {
   };
 
   if (stateError?.status === 503 || meError?.status === 503) {
-    return <Shell><p className={`${card} text-center text-muted`}>Інтерактив зараз недоступний. Спробуйте трохи згодом.</p></Shell>;
+    return <Shell><p className={`${card} text-center text-muted`}>{TEXTS.common.unavailable}</p></Shell>;
   }
   if (!state || !me) {
-    return <Shell><p className="py-16 text-center text-muted">Завантаження…</p></Shell>;
+    return <Shell><p className="py-16 text-center text-muted">{TEXTS.common.loading}</p></Shell>;
   }
 
   const guests =
@@ -104,11 +104,11 @@ export default function GuestApp() {
 
       {me.registered ? (
         <p className="mt-3 text-center text-sm text-muted">
-          Ви — <span className="font-semibold text-foreground">{me.guest.name}</span>,{" "}
+          {TEXTS.common.youAre} <span className="font-semibold text-foreground">{me.guest.name}</span>,{" "}
           {SIDES[me.guest.side].label.toLowerCase()}
           {me.points > 0 ? (
             <>
-              {" "}· ваші бали: <span className="font-semibold text-accent">{me.points}</span>
+              {" "}· {TEXTS.common.yourPoints} <span className="font-semibold text-accent">{me.points}</span>
             </>
           ) : null}
         </p>
@@ -116,7 +116,7 @@ export default function GuestApp() {
 
       <section className={`${card} mt-4`}>
         <p className="text-xs uppercase tracking-[0.22em] text-accent">
-          Блок {stageNumber} з {STAGES.length}
+          {TEXTS.common.stageCounter(stageNumber, STAGES.length)}
         </p>
         <h1 className="mt-1 font-display text-3xl leading-tight text-accent-deep">
           {stage.title}
@@ -142,6 +142,9 @@ export default function GuestApp() {
   );
 }
 
+/** Відкриває форму замовлення: вікно живе в Shell, а кнопка є ще й у блоці «Книжка». */
+const OpenOrder = createContext<() => void>(() => {});
+
 function Shell({ children }: { children: React.ReactNode }) {
   const [ordering, setOrdering] = useState(false);
 
@@ -161,18 +164,20 @@ function Shell({ children }: { children: React.ReactNode }) {
           <Image src={BOOK.logoSrc} alt="" width={40} height={40} className="h-10 w-10 shrink-0" />
           <div className="min-w-0 flex-1 leading-tight">
             <p className="truncate font-display text-lg text-accent-deep">{BOOK.title}</p>
-            <p className="text-xs text-muted">Весілля в прямому ефірі</p>
+            <p className="text-xs text-muted">{TEXTS.common.headerSubtitle}</p>
           </div>
           <button
             type="button"
             onClick={() => setOrdering(true)}
             className="shrink-0 rounded-xl bg-red px-3 py-2 text-sm font-semibold text-white transition hover:opacity-90"
           >
-            Замовити книгу
+            {TEXTS.common.orderButton}
           </button>
         </div>
       </header>
-      <main className="mx-auto max-w-lg px-4 pb-16 pt-4">{children}</main>
+      <main className="mx-auto max-w-lg px-4 pb-16 pt-4">
+        <OpenOrder.Provider value={() => setOrdering(true)}>{children}</OpenOrder.Provider>
+      </main>
 
       {/* Форма замовлення доступна з будь-якого блоку стріму, навіть без реєстрації. */}
       {ordering ? (
@@ -180,17 +185,17 @@ function Shell({ children }: { children: React.ReactNode }) {
           className="fixed inset-0 z-40 overflow-y-auto bg-surface"
           role="dialog"
           aria-modal="true"
-          aria-label="Замовити книгу"
+          aria-label={TEXTS.common.orderTitle}
         >
           <div className="sticky top-0 z-10 border-b border-line bg-white/95 backdrop-blur">
             <div className="mx-auto flex max-w-lg items-center justify-between gap-3 px-4 py-3">
-              <p className="font-display text-2xl text-accent-deep">Замовити книгу</p>
+              <p className="font-display text-2xl text-accent-deep">{TEXTS.common.orderTitle}</p>
               <button
                 type="button"
                 onClick={() => setOrdering(false)}
                 className="rounded-lg px-3 py-2 text-sm font-semibold text-muted transition hover:text-accent"
               >
-                Повернутися до стріму
+                {TEXTS.common.orderBack}
               </button>
             </div>
           </div>
@@ -228,7 +233,7 @@ function Scoreboard({
             {scores[side]}
           </p>
           <p className="mt-1 text-xs text-muted">
-            {guests[side]} {plural(guests[side], ["гість", "гості", "гостей"])}
+            {TEXTS.common.guests(guests[side])}
           </p>
         </div>
       ))}
@@ -253,31 +258,31 @@ function Register({ act }: { act: Act }) {
 
   return (
     <form onSubmit={submit} className={`${card} space-y-4`}>
-      <h2 className="font-display text-2xl text-accent-deep">Долучайтеся до весілля</h2>
+      <h2 className="font-display text-2xl text-accent-deep">{TEXTS.register.heading}</h2>
       <label className="block space-y-1 text-sm">
-        <span className="font-medium">Як вас звати?</span>
+        <span className="font-medium">{TEXTS.register.name}</span>
         <input
           className={field}
           value={name}
           maxLength={STREAM_LIMITS.name}
           onChange={(event) => setName(event.target.value)}
-          placeholder="Оксана"
+          placeholder={TEXTS.register.namePlaceholder}
           required
         />
       </label>
       <label className="block space-y-1 text-sm">
-        <span className="font-medium">Звідки дивитеся?</span>
+        <span className="font-medium">{TEXTS.register.place}</span>
         <input
           className={field}
           value={place}
           maxLength={STREAM_LIMITS.place}
           onChange={(event) => setPlace(event.target.value)}
-          placeholder="Талалаї, Київ, Торонто…"
+          placeholder={TEXTS.register.placePlaceholder}
           required
         />
       </label>
       <fieldset className="space-y-2 text-sm">
-        <legend className="mb-1 font-medium">Хто ви?</legend>
+        <legend className="mb-1 font-medium">{TEXTS.register.gender}</legend>
         <div className="grid grid-cols-2 gap-3">
           {GENDER_IDS.map((option) => (
             <button
@@ -295,13 +300,10 @@ function Register({ act }: { act: Act }) {
             </button>
           ))}
         </div>
-        <p className="text-xs text-muted">
-          У фіналі найактивніший гість стане старшим боярином, а найактивніша гостя —
-          старшою дружкою.
-        </p>
+        <p className="text-xs text-muted">{TEXTS.register.genderHint}</p>
       </fieldset>
       <fieldset className="space-y-2 text-sm">
-        <legend className="mb-1 font-medium">З чийого ви боку?</legend>
+        <legend className="mb-1 font-medium">{TEXTS.register.side}</legend>
         <div className="grid grid-cols-2 gap-3">
           {SIDE_IDS.map((option) => (
             <button
@@ -319,11 +321,11 @@ function Register({ act }: { act: Act }) {
             </button>
           ))}
         </div>
-        <p className="text-xs text-muted">Сторону потім змінити не можна.</p>
+        <p className="text-xs text-muted">{TEXTS.register.sideHint}</p>
       </fieldset>
       {error ? <p className="text-sm text-red">{error}</p> : null}
       <button className={`${button} w-full`} disabled={busy || !side || !gender}>
-        {busy ? "Реєструємо…" : "Я на весіллі!"}
+        {busy ? TEXTS.register.submitting : TEXTS.register.submit}
       </button>
     </form>
   );
@@ -354,8 +356,8 @@ function StagePanel({ state, me, act }: { state: PublicState; me: Registered; ac
             kind="matchmaking"
             me={me}
             act={act}
-            label={`Сватальна рекомендація для ${SIDES[me.guest.side].who}`}
-            placeholder="Рід відомий з 1740 року, у ревізії записані аж три корови…"
+            label={TEXTS.matchmaking.label(me.guest.side)}
+            placeholder={TEXTS.matchmaking.placeholder}
           />
         </>
       );
@@ -378,8 +380,8 @@ function StagePanel({ state, me, act }: { state: PublicState; me: Registered; ac
             kind="oldest"
             me={me}
             act={act}
-            label="Хто тоді одружувався?"
-            placeholder="Іван Онищук і Параска Мельник, с. Талалаї"
+            label={TEXTS.oldest.label}
+            placeholder={TEXTS.oldest.placeholder}
             note={OLDEST_NOTE}
             withYear
           />
@@ -393,8 +395,8 @@ function StagePanel({ state, me, act }: { state: PublicState; me: Registered; ac
             kind="toasts"
             me={me}
             act={act}
-            label="Ваш тост молодим"
-            placeholder="Щоб у хаті було тепло, а в коморі — повно…"
+            label={TEXTS.toasts.label}
+            placeholder={TEXTS.toasts.placeholder}
           />
         </>
       );
@@ -409,7 +411,7 @@ function Places({ places }: { places: PublicState["places"] }) {
   if (places.length === 0) return null;
   return (
     <div className={card}>
-      <p className="text-sm font-semibold text-accent-deep">Звідки дивляться гості</p>
+      <p className="text-sm font-semibold text-accent-deep">{TEXTS.gathering.places}</p>
       <ul className="mt-3 flex flex-wrap gap-2">
         {places.map((item, index) => (
           <li
@@ -452,9 +454,9 @@ function RevealPanel() {
 function VerdictStamp({ verdict }: { verdict: Highlight["verdict"] }) {
   if (!verdict) return null;
   const map = {
-    rushnyk: { text: "🪢 Рушник!", className: "bg-accent text-white" },
-    harbuz: { text: "🎃 Гарбуз", className: "bg-[#e8892b] text-white" },
-    awarded: { text: "⭐ Бал!", className: "bg-accent text-white" },
+    rushnyk: { text: TEXTS.common.stamps.rushnyk, className: "bg-accent text-white" },
+    harbuz: { text: TEXTS.common.stamps.harbuz, className: "bg-[#e8892b] text-white" },
+    awarded: { text: TEXTS.common.stamps.awarded, className: "bg-accent text-white" },
   } as const;
   return (
     <span className={`rounded-full px-3 py-1 text-sm font-bold ${map[verdict].className}`}>
@@ -476,7 +478,7 @@ function HighlightCard({
   return (
     <div className={`${cardBase} border-2 bg-white ${SIDE_STYLE[highlight.side].border}`}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs uppercase tracking-[0.22em] text-accent">Зараз на екрані</p>
+        <p className="text-xs uppercase tracking-[0.22em] text-accent">{TEXTS.common.onScreen}</p>
         {elder ? (
           <span className="rounded-full bg-[#c9962b] px-3 py-1 text-sm font-bold text-white">
             👑 {TITLES.elder}
@@ -533,14 +535,14 @@ function SubmitBox({
     } else {
       setText("");
       setYear("");
-      setMessage({ ok: true, text: "Надіслано! Ми вже читаємо." });
+      setMessage({ ok: true, text: TEXTS.submit.sent });
     }
   };
 
   if (left <= 0) {
     return (
       <p className={`${card} text-center text-sm text-muted`}>
-        Дякуємо! Ви надіслали все, що можна в цьому блоці. Стежте за ефіром.
+        {TEXTS.submit.done}
       </p>
     );
   }
@@ -554,14 +556,14 @@ function SubmitBox({
       ) : null}
       {withYear ? (
         <label className="block space-y-1 text-sm">
-          <span className="font-medium">Рік шлюбу</span>
+          <span className="font-medium">{TEXTS.oldest.year}</span>
           <input
             className={field}
             inputMode="numeric"
             pattern="[0-9]{4}"
             value={year}
             onChange={(event) => setYear(event.target.value.replace(/\D/g, "").slice(0, 4))}
-            placeholder="1789"
+            placeholder={TEXTS.oldest.yearPlaceholder}
             required
           />
         </label>
@@ -581,15 +583,13 @@ function SubmitBox({
         <span>
           {text.length}/{limit}
         </span>
-        <span>
-          Можна ще {left} {plural(left, ["раз", "рази", "разів"])}
-        </span>
+        <span>{TEXTS.submit.left(left)}</span>
       </div>
       {message ? (
         <p className={`text-sm ${message.ok ? "text-accent" : "text-red"}`}>{message.text}</p>
       ) : null}
       <button className={`${button} w-full`} disabled={busy || !text.trim()}>
-        {busy ? "Надсилаємо…" : "Надіслати"}
+        {busy ? TEXTS.submit.sending : TEXTS.submit.send}
       </button>
     </form>
   );
@@ -647,7 +647,7 @@ function KorovaiPanel({ state, me, act }: { state: PublicState; me: Registered; 
                 </p>
                 {correct !== null ? (
                   <p className="mt-2 text-sm font-bold">
-                    {correct ? "✅ Покликали б" : "❌ Не кликали"}
+                    {correct ? TEXTS.korovai.invited : TEXTS.korovai.declined}
                   </p>
                 ) : null}
               </div>
@@ -672,14 +672,14 @@ function KorovaiPanel({ state, me, act }: { state: PublicState; me: Registered; 
                         : "border-line bg-white text-muted"
                     }`}
                   >
-                    {value ? "Покликали б" : "Не покликали б"}
+                    {value ? TEXTS.korovai.invite : TEXTS.korovai.decline}
                   </button>
                 ))}
               </div>
             ) : null}
             {state.korovai.invited ? (
               <div className="mt-3 space-y-1">
-                <p className="text-xs text-muted">«Покликали б»:</p>
+                <p className="text-xs text-muted">{TEXTS.korovai.barsLabel}</p>
                 {SIDE_IDS.map((side) => (
                   <Bar
                     key={side}
@@ -696,11 +696,11 @@ function KorovaiPanel({ state, me, act }: { state: PublicState; me: Registered; 
 
       {revealed ? (
         <div className={`${cardBase} border-accent/30 bg-accent-soft`}>
-          <p className="text-xs uppercase tracking-[0.22em] text-accent">Правило з книжки</p>
+          <p className="text-xs uppercase tracking-[0.22em] text-accent">{TEXTS.korovai.ruleHeading}</p>
           <p className="mt-1 leading-relaxed">{KOROVAI.rule}</p>
           {state.korovai.accuracy ? (
             <div className="mt-3 space-y-1">
-              <p className="text-xs text-muted">Вгадали в середньому:</p>
+              <p className="text-xs text-muted">{TEXTS.korovai.accuracy}:</p>
               {SIDE_IDS.map((side) => (
                 <Bar key={side} side={side} value={state.korovai.accuracy![side]} total={1} />
               ))}
@@ -710,7 +710,7 @@ function KorovaiPanel({ state, me, act }: { state: PublicState; me: Registered; 
       ) : null}
 
       {phase === "intro" ? (
-        <p className="text-center text-sm text-muted">Голосування відкриється за мить…</p>
+        <p className="text-center text-sm text-muted">{TEXTS.korovai.intro}</p>
       ) : null}
       {canVote ? (
         <>
@@ -721,15 +721,15 @@ function KorovaiPanel({ state, me, act }: { state: PublicState; me: Registered; 
             disabled={busy || answers.some((answer) => answer === null)}
             onClick={submit}
           >
-            {busy ? "Надсилаємо…" : "Віддати голос"}
+            {busy ? TEXTS.korovai.voting : TEXTS.korovai.vote}
           </button>
         </>
       ) : null}
       {voted && !revealed ? (
-        <p className="text-center text-sm text-accent">Ваш голос прийнято. Чекаємо на розкриття!</p>
+        <p className="text-center text-sm text-accent">{TEXTS.korovai.voted}</p>
       ) : null}
       {phase !== "open" && phase !== "intro" && !voted ? (
-        <p className="text-center text-sm text-muted">Голосування завершене.</p>
+        <p className="text-center text-sm text-muted">{TEXTS.korovai.closed}</p>
       ) : null}
     </div>
   );
@@ -752,7 +752,7 @@ function RiddlePanel({ state, me, act }: { state: PublicState; me: Registered; a
   return (
     <div className={`${card} space-y-4`}>
       <p className="text-xs uppercase tracking-[0.22em] text-accent">
-        Загадка {riddleIndex + 1} з {RIDDLES.length}
+        {TEXTS.riddle.counter(riddleIndex + 1, RIDDLES.length)}
       </p>
       <p className="font-display text-3xl leading-tight text-accent-deep">{riddle.question}</p>
       <div className="space-y-2">
@@ -775,7 +775,7 @@ function RiddlePanel({ state, me, act }: { state: PublicState; me: Registered; a
               >
                 {isCorrect ? "✅ " : ""}
                 {option}
-                {isMine ? <span className="ml-2 text-xs font-normal">(ваша відповідь)</span> : null}
+                {isMine ? <span className="ml-2 text-xs font-normal">{TEXTS.riddle.mine}</span> : null}
               </button>
               {state.riddle.options && state.riddle.id === riddle.id ? (
                 <div className="mt-1 space-y-1 px-1">
@@ -795,19 +795,20 @@ function RiddlePanel({ state, me, act }: { state: PublicState; me: Registered; a
       </div>
       {error ? <p className="text-sm text-red">{error}</p> : null}
       {phase === "intro" ? (
-        <p className="text-center text-sm text-muted">Варіанти відповідей відкриються за мить…</p>
+        <p className="text-center text-sm text-muted">{TEXTS.riddle.intro}</p>
       ) : null}
       {phase === "open" && myAnswer !== undefined ? (
-        <p className="text-center text-sm text-accent">Відповідь прийнято!</p>
+        <p className="text-center text-sm text-accent">{TEXTS.riddle.accepted}</p>
       ) : null}
       {revealed ? (
         <div className="rounded-xl bg-accent-soft p-3 text-sm">
           <p>{riddle.answer}</p>
           {state.riddle.accuracy ? (
             <p className="mt-1 text-muted">
-              Правильно відповіли: {SIDES.groom.short.toLowerCase()} —{" "}
-              {percent(state.riddle.accuracy.groom)}, {SIDES.bride.short.toLowerCase()} —{" "}
-              {percent(state.riddle.accuracy.bride)}
+              {TEXTS.riddle.accuracy(
+                percent(state.riddle.accuracy.groom),
+                percent(state.riddle.accuracy.bride),
+              )}
             </p>
           ) : null}
         </div>
@@ -830,7 +831,7 @@ function OldestList({ state }: { state: PublicState }) {
           <p className="text-sm text-muted">{elder.text}</p>
         </div>
       ) : null}
-      <p className="text-sm font-semibold text-accent-deep">Найдавніші шлюби громади</p>
+      <p className="text-sm font-semibold text-accent-deep">{TEXTS.oldest.list}</p>
       <ol className="mt-2 space-y-2">
         {oldest.map((entry) => (
           <li key={entry.subId} className="flex items-baseline gap-3 text-sm">
@@ -848,8 +849,17 @@ function OldestList({ state }: { state: PublicState }) {
 }
 
 function BookPanel({ orders }: { orders: number }) {
+  const openOrder = useContext(OpenOrder);
   return (
     <>
+      {/* Над обкладинкою — щоб на телефоні кнопку було видно без прокрутки. */}
+      <button
+        type="button"
+        onClick={openOrder}
+        className="h-14 w-full rounded-2xl bg-red text-lg font-semibold text-white shadow-lg transition hover:opacity-90"
+      >
+        {TEXTS.book.orderButton}
+      </button>
       <div className={`${card} text-center`}>
         <Image
           src={BOOK.coverSrc}
@@ -858,9 +868,9 @@ function BookPanel({ orders }: { orders: number }) {
           height={BOOK.coverHeight}
           className="mx-auto h-auto w-44 rounded-lg shadow-lg"
         />
-        <p className="mt-4 text-sm uppercase tracking-[0.22em] text-accent">Громада вже замовила</p>
+        <p className="mt-4 text-sm uppercase tracking-[0.22em] text-accent">{TEXTS.book.ordered}</p>
         <p className="font-display text-6xl leading-none text-accent-deep">{orders}</p>
-        <p className="text-muted">{plural(orders, ["книжку", "книжки", "книжок"])}</p>
+        <p className="text-muted">{TEXTS.book.books(orders)}</p>
       </div>
       {EXCERPTS.map((excerpt) => (
         <blockquote key={excerpt.title} className={card}>
@@ -868,7 +878,6 @@ function BookPanel({ orders }: { orders: number }) {
           <p className="mt-2 whitespace-pre-line leading-relaxed text-muted">{excerpt.text}</p>
         </blockquote>
       ))}
-      <OrderForm />
     </>
   );
 }
@@ -890,13 +899,13 @@ function FinalePanel({ state, me }: { state: PublicState; me: Registered }) {
     <>
       {finale ? (
         <div className={`${card} text-center`}>
-          <p className="text-xs uppercase tracking-[0.22em] text-accent">Переможна сторона</p>
+          <p className="text-xs uppercase tracking-[0.22em] text-accent">{TEXTS.finale.winner}</p>
           <p
             className={`font-display text-4xl ${
               finale.winner === "draw" ? "text-accent-deep" : SIDE_STYLE[finale.winner].text
             }`}
           >
-            {finale.winner === "draw" ? "Нічия — перемогла дружба!" : SIDES[finale.winner].label}
+            {finale.winner === "draw" ? TEXTS.finale.draw : SIDES[finale.winner].label}
           </p>
           <p className="text-muted">
             {finale.scores.groom} : {finale.scores.bride}
@@ -918,9 +927,7 @@ function FinalePanel({ state, me }: { state: PublicState; me: Registered }) {
             )}
           </ul>
           {me.points > 0 ? (
-            <p className="mt-4 text-sm text-muted">
-              Ви принесли своїй стороні {me.points} {plural(me.points, ["бал", "бали", "балів"])}. Дякуємо!
-            </p>
+            <p className="mt-4 text-sm text-muted">{TEXTS.finale.myPoints(me.points)}</p>
           ) : null}
         </div>
       ) : null}
@@ -929,11 +936,11 @@ function FinalePanel({ state, me }: { state: PublicState; me: Registered }) {
         onClick={shout}
         className="h-28 w-full rounded-3xl bg-red font-display text-5xl text-white shadow-lg transition active:scale-95"
       >
-        Гірко! 🥂
+        {TEXTS.finale.gorkoButton}
       </button>
       <p className="text-center text-sm text-muted">
-        Громада крикнула «Гірко!» {state.gorko} {plural(state.gorko, ["раз", "рази", "разів"])}
-        {taps > 0 ? ` · ваших: ${taps}` : ""}
+        {TEXTS.finale.gorkoCount(state.gorko)}
+        {taps > 0 ? TEXTS.finale.gorkoMine(taps) : ""}
       </p>
     </>
   );

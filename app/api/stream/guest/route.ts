@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { TEXTS } from "@/config/stream";
 import { readGuestId, setGuestCookie } from "@/lib/stream/auth";
 import {
   getGuestState,
@@ -21,7 +22,7 @@ const fail = (error: unknown) => {
     return NextResponse.json({ error: error.message }, { status: error.status });
   }
   console.error(error);
-  return NextResponse.json({ error: "Щось пішло не так, спробуйте ще раз" }, { status: 500 });
+  return NextResponse.json({ error: TEXTS.errors.generic }, { status: 500 });
 };
 
 const noStore = { "Cache-Control": "private, no-store" };

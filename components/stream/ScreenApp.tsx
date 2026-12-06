@@ -11,12 +11,13 @@ import {
   RIDDLES,
   SIDES,
   SIDE_IDS,
+  TEXTS,
   TITLES,
   stageById,
   type Side,
 } from "@/config/stream";
 import type { Highlight, PublicState } from "@/lib/stream/types";
-import { SIDE_STYLE, percent, plural, usePoll } from "@/components/stream/shared";
+import { SIDE_STYLE, percent, usePoll } from "@/components/stream/shared";
 
 /**
  * Екран для ефіру. Публічний і лише читає стан: на ньому тільки те, що
@@ -58,7 +59,7 @@ export default function ScreenApp(qrs: Qrs) {
           <Canvas state={state} qrs={qrs} />
         ) : (
           <div className="flex h-full items-center justify-center font-display text-6xl text-accent-deep">
-            {error?.status === 503 ? "Інтерактив недоступний" : BOOK.title}
+            {error?.status === 503 ? TEXTS.common.screenUnavailable : BOOK.title}
           </div>
         )}
       </div>
@@ -116,11 +117,9 @@ function Canvas({ state, qrs }: { state: PublicState; qrs: Qrs }) {
                 dangerouslySetInnerHTML={{ __html: qrs.qrSvg }}
               />
             </div>
-            <p className="text-2xl font-semibold text-accent-deep">Долучайтеся до весілля</p>
+            <p className="text-2xl font-semibold text-accent-deep">{TEXTS.common.screenJoin}</p>
             <p className="text-xl text-muted">{qrs.url}</p>
-            <p className="text-xl text-muted">
-              {totalGuests} {plural(totalGuests, ["гість", "гості", "гостей"])} на весіллі
-            </p>
+            <p className="text-xl text-muted">{TEXTS.common.screenGuests(totalGuests)}</p>
           </aside>
         )}
       </div>
@@ -148,7 +147,9 @@ function StageView({ state, qrs }: { state: PublicState; qrs: Qrs }) {
         </div>
       ) : (
         <Center>
-          <p className="font-display text-[180px] leading-none text-accent-deep">Де наречені?</p>
+          <p className="font-display text-[180px] leading-none text-accent-deep">
+            {TEXTS.reveal.screenTeaser}
+          </p>
           <p className="mt-6 text-4xl text-muted">{stage.text}</p>
         </Center>
       );
@@ -182,7 +183,7 @@ function StageView({ state, qrs }: { state: PublicState; qrs: Qrs }) {
           </div>
           <div className="flex flex-col items-center gap-5 text-center">
             <p className="text-3xl font-semibold uppercase tracking-[0.2em] text-red">
-              Передзамовлення
+              {TEXTS.book.screenPreorder}
             </p>
             <div className="rounded-[36px] border-4 border-red/40 bg-white p-8 shadow-2xl">
               <div
@@ -191,20 +192,20 @@ function StageView({ state, qrs }: { state: PublicState; qrs: Qrs }) {
               />
             </div>
             <p className="text-3xl font-semibold text-accent-deep">
-              Скануйте й замовляйте зі знижкою
+              {TEXTS.book.screenScan}
             </p>
             <p className="text-2xl text-muted">{qrs.orderUrl}</p>
           </div>
           <div>
-            <p className="text-3xl uppercase tracking-[0.25em] text-accent">Громада вже замовила</p>
+            <p className="text-3xl uppercase tracking-[0.25em] text-accent">{TEXTS.book.ordered}</p>
             <p className="font-display text-[220px] leading-none text-accent-deep tabular-nums">
               {state.orders}
             </p>
             <p className="font-display text-6xl text-accent-deep">
-              {plural(state.orders, ["книжку", "книжки", "книжок"])}
+              {TEXTS.book.books(state.orders)}
             </p>
             {EXCERPTS.length === 0 ? null : (
-              <p className="mt-6 text-2xl text-muted">Уривки — на сторінці стріму</p>
+              <p className="mt-6 text-2xl text-muted">{TEXTS.book.screenExcerpts}</p>
             )}
           </div>
         </div>
@@ -260,7 +261,9 @@ function ScreenBar({ side, value, total }: { side: Side; value: number; total: n
 function Gathering({ state }: { state: PublicState }) {
   return (
     <div className="flex h-full flex-col">
-      <p className="font-display text-[96px] leading-none text-accent-deep">Збираємо гостей!</p>
+      <p className="font-display text-[96px] leading-none text-accent-deep">
+        {TEXTS.gathering.screenHeading}
+      </p>
       <div className="mt-8 flex gap-6">
         {SIDE_IDS.map((side) => (
           <div key={side} className={`flex-1 rounded-3xl p-6 ${SIDE_STYLE[side].soft}`}>
@@ -286,9 +289,9 @@ function Gathering({ state }: { state: PublicState }) {
 }
 
 const STAMPS = {
-  rushnyk: { text: "🪢 Рушник!", className: "border-accent text-accent" },
-  harbuz: { text: "🎃 Гарбуз!", className: "border-[#e8892b] text-[#e8892b]" },
-  awarded: { text: "⭐ Бал!", className: "border-accent text-accent" },
+  rushnyk: { text: TEXTS.common.stamps.rushnyk, className: "border-accent text-accent" },
+  harbuz: { text: TEXTS.common.stamps.harbuz, className: "border-[#e8892b] text-[#e8892b]" },
+  awarded: { text: TEXTS.common.stamps.awarded, className: "border-accent text-accent" },
 } as const;
 
 function HighlightView({ highlight, elder = false }: { highlight: Highlight; elder?: boolean }) {
@@ -336,11 +339,13 @@ function Korovai({ state }: { state: PublicState }) {
   return (
     <div className="flex h-full flex-col gap-6">
       <p className="font-display text-[64px] leading-none text-accent-deep">{KOROVAI.question}</p>
-      <div className="grid flex-1 grid-cols-4 gap-5">
+      {/* Два спільні ряди: текст бере стільки, скільки треба найдовшій історії, а
+          портрети — решту висоти. Тож довші тексти не виштовхують низ за екран. */}
+      <div className="grid min-h-0 flex-1 grid-cols-4 grid-rows-[minmax(120px,1fr)_auto] gap-x-5">
         {KOROVAI.women.map((woman, index) => (
           <div
             key={woman.name}
-            className={`flex flex-col overflow-hidden rounded-3xl border-4 ${
+            className={`row-span-2 grid grid-rows-subgrid overflow-hidden rounded-3xl border-4 ${
               revealed
                 ? woman.invited
                   ? "border-accent bg-accent-soft"
@@ -348,12 +353,7 @@ function Korovai({ state }: { state: PublicState }) {
                 : "border-line bg-white"
             }`}
           >
-            {/* Після розкриття портрет нижчий: під картками з'являється правило. */}
-            <div
-              className={`relative shrink-0 transition-[height] duration-700 ${
-                revealed ? "h-[170px]" : "h-[250px]"
-              }`}
-            >
+            <div className="relative">
               <Image
                 src={woman.image}
                 alt={woman.name}
@@ -363,7 +363,7 @@ function Korovai({ state }: { state: PublicState }) {
                 priority
               />
             </div>
-            <div className="flex min-h-0 flex-1 flex-col px-5 pt-4 pb-5">
+            <div className="flex flex-col px-5 pt-4 pb-5">
               <p className="font-display text-[48px] leading-none text-accent-deep">{woman.name}</p>
               <p className="mt-2 text-lg font-semibold uppercase tracking-wider text-accent">
                 {woman.subtitle}
@@ -372,7 +372,7 @@ function Korovai({ state }: { state: PublicState }) {
               {revealed ? (
                 <>
                   <p className="mt-3 text-[28px] font-bold">
-                    {woman.invited ? "✅ Покликали б" : "❌ Не кликали"}
+                    {woman.invited ? TEXTS.korovai.invited : TEXTS.korovai.declined}
                   </p>
                   <p className="mt-1 text-[21px] leading-snug text-foreground">{woman.reason}</p>
                 </>
@@ -400,7 +400,7 @@ function Korovai({ state }: { state: PublicState }) {
           <p className="flex-1 text-[28px] leading-snug">{KOROVAI.rule}</p>
           {state.korovai.accuracy ? (
             <div className="w-[480px] space-y-2">
-              <p className="text-xl text-muted">Вгадали в середньому</p>
+              <p className="text-xl text-muted">{TEXTS.korovai.accuracy}</p>
               {SIDE_IDS.map((side) => (
                 <ScreenBar key={side} side={side} value={state.korovai.accuracy![side]} total={1} />
               ))}
@@ -410,10 +410,10 @@ function Korovai({ state }: { state: PublicState }) {
       ) : (
         <p className="text-3xl text-muted">
           {phase === "open"
-            ? `Голосуйте на сайті! Вже ${votes} ${plural(votes, ["голос", "голоси", "голосів"])}`
+            ? TEXTS.korovai.screenOpen(votes)
             : phase === "intro"
-              ? "Голосування ось-ось відкриється"
-              : `Голосування закрите: ${votes} ${plural(votes, ["голос", "голоси", "голосів"])}`}
+              ? TEXTS.korovai.screenIntro
+              : TEXTS.korovai.screenClosed(votes)}
         </p>
       )}
     </div>
@@ -428,7 +428,7 @@ function Riddle({ state }: { state: PublicState }) {
   return (
     <div className="flex h-full flex-col gap-6">
       <p className="text-2xl uppercase tracking-[0.25em] text-accent">
-        Загадка {riddleIndex + 1} з {RIDDLES.length}
+        {TEXTS.riddle.counter(riddleIndex + 1, RIDDLES.length)}
       </p>
       <p className="font-display text-[100px] leading-none text-accent-deep">{riddle.question}</p>
       <div className="grid grid-cols-2 gap-5">
@@ -464,18 +464,20 @@ function Riddle({ state }: { state: PublicState }) {
           <p className="flex-1">{riddle.answer}</p>
           {state.riddle.accuracy ? (
             <p className="text-2xl text-muted">
-              Правильно: {SIDES.groom.short.toLowerCase()} {percent(state.riddle.accuracy.groom)} ·{" "}
-              {SIDES.bride.short.toLowerCase()} {percent(state.riddle.accuracy.bride)}
+              {TEXTS.riddle.screenAccuracy(
+                percent(state.riddle.accuracy.groom),
+                percent(state.riddle.accuracy.bride),
+              )}
             </p>
           ) : null}
         </div>
       ) : (
         <p className="text-3xl text-muted">
           {phase === "open"
-            ? `Відповідайте на сайті! Вже ${answered} ${plural(answered, ["відповідь", "відповіді", "відповідей"])}`
+            ? TEXTS.riddle.screenOpen(answered)
             : phase === "intro"
-              ? "Варіанти відповідей відкриються за мить"
-              : `Відповіді закрито: ${answered}`}
+              ? TEXTS.riddle.screenIntro
+              : TEXTS.riddle.screenClosed(answered)}
         </p>
       )}
     </div>
@@ -490,7 +492,7 @@ function Oldest({ state }: { state: PublicState }) {
   }
   return (
     <div className="flex h-full flex-col gap-6">
-      <p className="font-display text-[80px] leading-none text-accent-deep">Найдавніші шлюби громади</p>
+      <p className="font-display text-[80px] leading-none text-accent-deep">{TEXTS.oldest.list}</p>
       {elder ? (
         <div className="stream-stamp rounded-3xl border-4 border-accent bg-accent-soft p-6">
           <p className="text-2xl uppercase tracking-[0.25em] text-accent">👑 {TITLES.elder}</p>
@@ -566,13 +568,13 @@ function Finale({ state }: { state: PublicState }) {
 
       {finale ? (
         <div className="flex h-full flex-col">
-          <p className="text-3xl uppercase tracking-[0.25em] text-accent">Переможна сторона</p>
+          <p className="text-3xl uppercase tracking-[0.25em] text-accent">{TEXTS.finale.winner}</p>
           <p
             className={`stream-stamp font-display text-[130px] leading-none ${
               finale.winner === "draw" ? "text-accent-deep" : SIDE_STYLE[finale.winner].text
             }`}
           >
-            {finale.winner === "draw" ? "Нічия!" : SIDES[finale.winner].label}
+            {finale.winner === "draw" ? TEXTS.finale.screenDraw : SIDES[finale.winner].label}
           </p>
           <div className="mt-10 grid grid-cols-3 gap-6">
             {(
@@ -594,18 +596,22 @@ function Finale({ state }: { state: PublicState }) {
             ))}
           </div>
           <p className="mt-auto font-display text-[80px] leading-none text-red">
-            Гірко! × {state.gorko}
+            {TEXTS.finale.screenGorko(state.gorko)}
           </p>
         </div>
       ) : (
         <Center>
-          <p className="font-display text-[150px] leading-none text-accent-deep">Фінал</p>
+          <p className="font-display text-[150px] leading-none text-accent-deep">
+            {TEXTS.finale.screenHeading}
+          </p>
           <p className="mt-8 font-display text-[96px] leading-none">
             <span className={SIDE_STYLE.groom.text}>{state.scores.groom}</span>
             <span className="text-muted"> : </span>
             <span className={SIDE_STYLE.bride.text}>{state.scores.bride}</span>
           </p>
-          <p className="mt-10 font-display text-[80px] text-red">Гірко! × {state.gorko}</p>
+          <p className="mt-10 font-display text-[80px] text-red">
+            {TEXTS.finale.screenGorko(state.gorko)}
+          </p>
         </Center>
       )}
     </div>

@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { SIDES, type Side } from "@/config/stream";
+import { SIDES, TEXTS, plural, type Side } from "@/config/stream";
+
+export { plural };
 
 /**
  * Опитування стану: сторінки стріму раз на interval перечитують JSON.
@@ -28,7 +30,7 @@ export function usePoll<T>(url: string, interval: number) {
         setError({ status: response.status, message: json.error ?? "Помилка" });
       }
     } catch {
-      setError({ status: 0, message: "Немає звʼязку" });
+      setError({ status: 0, message: TEXTS.errors.offline });
     } finally {
       busy.current = false;
     }
@@ -68,9 +70,9 @@ export async function postJson<T = unknown>(
     const json = await response.json().catch(() => ({}));
     return response.ok
       ? { ok: true, data: json as T }
-      : { ok: false, error: json.error ?? "Щось пішло не так" };
+      : { ok: false, error: json.error ?? TEXTS.errors.generic };
   } catch {
-    return { ok: false, error: "Немає звʼязку, спробуйте ще раз" };
+    return { ok: false, error: TEXTS.errors.offline };
   }
 }
 
@@ -104,15 +106,6 @@ export function SideBadge({ side, short = false }: { side: Side; short?: boolean
       {short ? SIDES[side].short : SIDES[side].label}
     </span>
   );
-}
-
-/** «1 гість / 2 гості / 5 гостей». */
-export function plural(count: number, forms: [string, string, string]) {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return forms[0];
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return forms[1];
-  return forms[2];
 }
 
 export const percent = (value: number) => `${Math.round(value * 100)}%`;

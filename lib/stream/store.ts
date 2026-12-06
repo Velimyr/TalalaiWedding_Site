@@ -5,6 +5,7 @@ import {
   SIDE_IDS,
   STREAM_LIMITS,
   SUBMISSION_KINDS,
+  TEXTS,
   isGender,
   isSide,
   isStageId,
@@ -73,7 +74,7 @@ export class StreamError extends Error {
 
 export function requireKv(): Kv {
   const kv = getKv();
-  if (!kv) throw new StreamError("Інтерактив зараз недоступний", 503);
+  if (!kv) throw new StreamError(TEXTS.errors.unavailable, 503);
   return kv;
 }
 
@@ -239,7 +240,7 @@ async function getGuest(kv: Kv, id: string) {
 
 export async function requireGuest(kv: Kv, id: string | null) {
   const guest = id ? await getGuest(kv, id) : null;
-  if (!guest) throw new StreamError("Спершу зареєструйтеся", 401);
+  if (!guest) throw new StreamError(TEXTS.errors.registerFirst, 401);
   return guest;
 }
 
@@ -255,10 +256,10 @@ export async function registerGuest(
 
   const name = clean(input.name, STREAM_LIMITS.name);
   const place = clean(input.place, STREAM_LIMITS.place);
-  if (!name) throw new StreamError("Як вас звати?");
-  if (!place) throw new StreamError("Звідки ви дивитеся?");
-  if (!isGender(input.gender)) throw new StreamError("Оберіть, хто ви: чоловік чи жінка");
-  if (!isSide(input.side)) throw new StreamError("Оберіть сторону");
+  if (!name) throw new StreamError(TEXTS.errors.name);
+  if (!place) throw new StreamError(TEXTS.errors.place);
+  if (!isGender(input.gender)) throw new StreamError(TEXTS.errors.gender);
+  if (!isSide(input.side)) throw new StreamError(TEXTS.errors.side);
 
   const guest: Guest = {
     id,
@@ -320,19 +321,19 @@ async function awardGuest(kv: Kv, guestId: string, side: Side, by: number) {
 export async function voteKorovai(kv: Kv, guest: Guest, answers: unknown) {
   const control = await getControl(kv);
   if (control.stage !== "korovai" || control.korovai !== "open") {
-    throw new StreamError("Голосування зараз закрите");
+    throw new StreamError(TEXTS.errors.korovaiClosed);
   }
   if (
     !Array.isArray(answers) ||
     answers.length !== KOROVAI.women.length ||
     !answers.every((answer) => typeof answer === "boolean")
   ) {
-    throw new StreamError("Дайте відповідь про кожну жінку");
+    throw new StreamError(TEXTS.errors.korovaiIncomplete);
   }
 
   const encoded = answers.map((answer) => (answer ? "1" : "0")).join("");
   if (!(await kv.hsetnx(KEYS.korovaiVotes, guest.id, encoded))) {
-    throw new StreamError("Ви вже проголосували");
+    throw new StreamError(TEXTS.errors.korovaiVoted);
   }
 
   const correct = answers.filter(
@@ -361,7 +362,7 @@ export async function voteRiddle(
     control.riddlePhase !== "open" ||
     current?.id !== riddleId
   ) {
-    throw new StreamError("Відповіді на цю загадку зараз не приймаються");
+    throw new StreamError(TEXTS.errors.riddleClosed);
   }
   if (
     typeof option !== "number" ||
@@ -369,11 +370,11 @@ export async function voteRiddle(
     option < 0 ||
     option >= current.options.length
   ) {
-    throw new StreamError("Оберіть варіант");
+    throw new StreamError(TEXTS.errors.riddleOption);
   }
 
   if (!(await kv.hsetnx(KEYS.riddleVotes(current.id), guest.id, String(option)))) {
-    throw new StreamError("Ви вже відповіли");
+    throw new StreamError(TEXTS.errors.riddleAnswered);
   }
   await Promise.all([
     kv.hincrby(KEYS.riddleTally(current.id), `${guest.side}:total`, 1),
@@ -399,12 +400,12 @@ export async function submitText(
 
   const control = await getControl(kv);
   if (control.stage !== SUBMISSION_STAGE[kind]) {
-    throw new StreamError("Зараз приймаємо тексти для іншого блоку");
+    throw new StreamError(TEXTS.errors.wrongStage);
   }
 
   const limit = kind === "oldest" ? STREAM_LIMITS.couple : STREAM_LIMITS.text;
   const text = clean(input.text, limit);
-  if (!text) throw new StreamError("Напишіть хоч кілька слів");
+  if (!text) throw new StreamError(TEXTS.errors.emptyText);
 
   let year: number | undefined;
   if (kind === "oldest") {
@@ -415,7 +416,7 @@ export async function submitText(
       year > new Date().getFullYear()
     ) {
       throw new StreamError(
-        `Вкажіть рік від ${STREAM_LIMITS.minYear} до ${new Date().getFullYear()}`,
+        TEXTS.errors.year(STREAM_LIMITS.minYear, new Date().getFullYear()),
       );
     }
   }
@@ -423,7 +424,7 @@ export async function submitText(
   const sent = await kv.hincrby(KEYS.sent(kind), guest.id, 1);
   if (sent > STREAM_LIMITS.perGuest[kind]) {
     await kv.hincrby(KEYS.sent(kind), guest.id, -1);
-    throw new StreamError("Ви вже надіслали все, що можна в цьому блоці");
+    throw new StreamError(TEXTS.errors.limit);
   }
 
   const submission: Submission = {
@@ -445,7 +446,7 @@ export async function submitText(
 
 export async function gorko(kv: Kv) {
   const control = await getControl(kv);
-  if (control.stage !== "finale") throw new StreamError("Ще рано!");
+  if (control.stage !== "finale") throw new StreamError(TEXTS.errors.gorkoEarly);
   return kv.incrby(KEYS.gorko, 1);
 }
 
