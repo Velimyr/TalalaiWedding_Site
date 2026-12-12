@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import ReviewGrid from "@/components/ReviewGrid";
 import ReviewModal from "@/components/ReviewModal";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
-import { BOOK, REVIEW_FORM, REVIEWS } from "@/config/book";
+import { BOOK, REVIEW_FORM, REVIEWS, SHOW_REVIEWS } from "@/config/book";
 
 const TITLE = "Відгуки читачів";
 const DESCRIPTION = `Що кажуть читачі про книгу «${BOOK.title}» — усі відгуки в одному місці.`;
@@ -24,6 +25,8 @@ export const metadata: Metadata = {
 };
 
 export default function ReviewsPage() {
+  // Відгуки тимчасово сховано: SHOW_REVIEWS у config/book.ts.
+  if (!SHOW_REVIEWS) notFound();
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader variant="page" current="/reviews" />

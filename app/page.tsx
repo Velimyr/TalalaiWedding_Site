@@ -17,6 +17,7 @@ import {
   QUESTION_BLOCK,
   REVIEWS,
   REVIEWS_PREVIEW_COUNT,
+  SHOW_REVIEWS,
   VIDEO_BLOCK,
 } from "@/config/book";
 
@@ -167,42 +168,45 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="reviews" className="border-b border-line bg-surface">
-          <div className="mx-auto w-full max-w-5xl px-6 py-16">
-            <div className="space-y-2">
-              <p className="text-sm uppercase tracking-[0.22em] text-accent">
-                Відгуки
-              </p>
-              <h2 className="font-display text-4xl text-accent-deep">
-                Враження читачів
-              </h2>
-            </div>
-            {REVIEWS.length > 0 ? (
-              <div className="mt-8">
-                <ReviewGrid
-                  reviews={REVIEWS}
-                  count={REVIEWS_PREVIEW_COUNT}
-                  shuffle
-                />
+        {/* Відгуки тимчасово сховано: SHOW_REVIEWS у config/book.ts. */}
+        {SHOW_REVIEWS ? (
+          <section id="reviews" className="border-b border-line bg-surface">
+            <div className="mx-auto w-full max-w-5xl px-6 py-16">
+              <div className="space-y-2">
+                <p className="text-sm uppercase tracking-[0.22em] text-accent">
+                  Відгуки
+                </p>
+                <h2 className="font-display text-4xl text-accent-deep">
+                  Враження читачів
+                </h2>
               </div>
-            ) : (
-              <p className="mt-6 text-base text-muted">
-                Відгуків поки немає — будьте першим.
-              </p>
-            )}
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-              {REVIEWS.length > REVIEWS_PREVIEW_COUNT ? (
-                <Link
-                  href="/reviews"
-                  className="rounded-xl border border-blue/30 bg-blue-soft px-6 py-3 text-sm font-semibold text-blue transition hover:border-blue/60"
-                >
-                  Усі відгуки ({REVIEWS.length})
-                </Link>
-              ) : null}
+              {REVIEWS.length > 0 ? (
+                <div className="mt-8">
+                  <ReviewGrid
+                    reviews={REVIEWS}
+                    count={REVIEWS_PREVIEW_COUNT}
+                    shuffle
+                  />
+                </div>
+              ) : (
+                <p className="mt-6 text-base text-muted">
+                  Відгуків поки немає — будьте першим.
+                </p>
+              )}
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+                {REVIEWS.length > REVIEWS_PREVIEW_COUNT ? (
+                  <Link
+                    href="/reviews"
+                    className="rounded-xl border border-blue/30 bg-blue-soft px-6 py-3 text-sm font-semibold text-blue transition hover:border-blue/60"
+                  >
+                    Усі відгуки ({REVIEWS.length})
+                  </Link>
+        ) : null}
               <ReviewModal />
             </div>
           </div>
         </section>
+        ) : null}
 
         <section id="links">
           <div className="mx-auto w-full max-w-5xl px-6 py-16">

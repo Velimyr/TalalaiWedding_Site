@@ -1,6 +1,6 @@
 import Link from "next/link";
 import MobileNav, { type NavItem } from "@/components/MobileNav";
-import { BOOK } from "@/config/book";
+import { BOOK, SHOW_REVIEWS } from "@/config/book";
 
 /**
  * Спільна шапка лендінгу й окремих сторінок.
@@ -26,7 +26,7 @@ export default function SiteHeader({
   const navItems: NavItem[] = [
     { href: anchor("about"), label: "Про книгу" },
     { href: anchor("order"), label: "Замовити" },
-    { href: isHome ? "#reviews" : "/reviews", label: "Відгуки" },
+    ...(SHOW_REVIEWS ? [{ href: isHome ? "#reviews" : "/reviews", label: "Відгуки" }] : []),
     { href: anchor("links"), label: "Посилання" },
     { href: "/gallery", label: "Фотогалерея" },
   ].map((item) => ({ ...item, isCurrent: !isHome && item.href === current }));
