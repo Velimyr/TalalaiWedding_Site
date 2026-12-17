@@ -8,6 +8,8 @@ import {
   GIFT_LIMITS,
   HAS_PAYMENT_URL,
   IS_PREORDER,
+  LIBRARY_CHOICES,
+  LIBRARY_PHONE_PATTERN,
   ORDER_KINDS,
   ORDER_SUCCESS_TEXT,
   PAYMENT_METHODS,
@@ -18,6 +20,7 @@ import {
   hasPreorderDiscount,
   variantById,
   variantOptionLabel,
+  type LibraryChoice,
   type OrderKind,
   type PaymentMethodId,
   type VariantId,
@@ -43,7 +46,11 @@ type OrderForm = {
   paymentMethod: PaymentSelection;
   /** Лише для подарунка бібліотеці. */
   quantity: string;
-  library: string;
+  libraryChoice: LibraryChoice;
+  /** Лише коли бібліотеку обирає покупець. */
+  libraryName: string;
+  libraryPhone: string;
+  libraryNote: string;
 };
 
 const EMPTY_FORM: OrderForm = {
@@ -56,7 +63,10 @@ const EMPTY_FORM: OrderForm = {
   fullName: "",
   paymentMethod: "",
   quantity: "1",
-  library: "",
+  libraryChoice: LIBRARY_CHOICES[0].id,
+  libraryName: "",
+  libraryPhone: "",
+  libraryNote: "",
 };
 
 /** Один варіант — список не показуємо: обирати нема з чого. */
@@ -68,7 +78,8 @@ const fieldClass =
 /**
  * Подарунок оплачується лише онлайн і без доставки, тому на сервер іде
  * тільки те, що стосується обраного режиму: поля доставки, які покупець
- * міг заповнити до перемикання, у подарунок не потрапляють.
+ * міг заповнити до перемикання, у подарунок не потрапляють. Так само з даними
+ * бібліотеки, якщо вибір зрештою лишили за авторкою.
  */
 const toPayload = (form: OrderForm) =>
   form.kind === "gift"
@@ -78,7 +89,14 @@ const toPayload = (form: OrderForm) =>
         fullName: form.fullName,
         contact: form.contact,
         quantity: Number(form.quantity),
-        library: form.library,
+        libraryChoice: form.libraryChoice,
+        ...(form.libraryChoice === "own"
+          ? {
+              libraryName: form.libraryName,
+              libraryPhone: form.libraryPhone,
+              libraryNote: form.libraryNote,
+            }
+          : {}),
         paymentMethod: "online",
       }
     : {
@@ -311,26 +329,78 @@ export default function OrderForm() {
               />
             </label>
 
-            <label className="grid gap-2 text-sm font-medium">
-              <span>
-                Якій бібліотеці передати{" "}
-                <span className="font-normal text-muted">(необовʼязково)</span>
-              </span>
-              <textarea
-                className="min-h-[110px] rounded-lg border border-line bg-white px-3 py-2 text-foreground transition focus:border-accent"
-                value={form.library}
-                maxLength={GIFT_LIMITS.library}
-                onChange={onChange("library")}
-                placeholder="Напр.: Публічна бібліотека с. …, вул. …, контактна особа — …, тел. …"
-                aria-describedby="gift-library-hint"
-              />
-              <span
-                id="gift-library-hint"
-                className="text-xs font-normal leading-relaxed text-muted"
-              >
-                {GIFT.libraryHint}
-              </span>
-            </label>
+            <fieldset className="grid gap-2 text-sm font-medium">
+              <legend className="mb-2">Якій бібліотеці передати</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {LIBRARY_CHOICES.map((choice) => (
+                  <label
+                    key={choice.id}
+                    className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-3 transition ${
+                      form.libraryChoice === choice.id
+                        ? "border-accent bg-accent/5 text-accent-deep"
+                        : "border-line bg-white hover:border-accent/60"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="libraryChoice"
+                      className="h-4 w-4 shrink-0 accent-accent"
+                      value={choice.id}
+                      checked={form.libraryChoice === choice.id}
+                      onChange={onChange("libraryChoice")}
+                    />
+                    {choice.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            {form.libraryChoice === "own" ? (
+              <>
+                <label className="grid gap-2 text-sm font-medium">
+                  Назва бібліотеки
+                  <input
+                    className={fieldClass}
+                    value={form.libraryName}
+                    maxLength={GIFT_LIMITS.libraryName}
+                    onChange={onChange("libraryName")}
+                    placeholder={GIFT.libraryNamePlaceholder}
+                    required
+                  />
+                </label>
+
+                <label className="grid gap-2 text-sm font-medium">
+                  Контактний номер телефону бібліотекаря
+                  <input
+                    className={fieldClass}
+                    value={form.libraryPhone}
+                    maxLength={GIFT_LIMITS.libraryPhone}
+                    onChange={onChange("libraryPhone")}
+                    type="tel"
+                    pattern={LIBRARY_PHONE_PATTERN}
+                    title="Номер із кодом: +380XXXXXXXXX або 0XXXXXXXXX"
+                    placeholder="+380XXXXXXXXX"
+                    required
+                  />
+                </label>
+
+                <label className="grid gap-2 text-sm font-medium">
+                  <span>
+                    Додаткова інформація{" "}
+                    <span className="font-normal text-muted">
+                      (необовʼязково)
+                    </span>
+                  </span>
+                  <textarea
+                    className="min-h-[110px] rounded-lg border border-line bg-white px-3 py-2 text-foreground transition focus:border-accent"
+                    value={form.libraryNote}
+                    maxLength={GIFT_LIMITS.libraryNote}
+                    onChange={onChange("libraryNote")}
+                    placeholder={GIFT.libraryNotePlaceholder}
+                  />
+                </label>
+              </>
+            ) : null}
           </>
         ) : (
           <>

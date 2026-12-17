@@ -16,6 +16,10 @@
         "KV_REST_API_URL=",
         "KV_REST_API_TOKEN=",
         "STREAM_HOST_PASSWORD=",
+        "GOOGLE_SHEETS_SHEET_ID=",
+        "TELEGRAM_BOT_TOKEN=",
+        "RESEND_API_KEY=",
+        "NEXT_PUBLIC_PAYMENT_URL=",
         "npm", "run", "dev"
       ],
       "port": 3000

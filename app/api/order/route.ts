@@ -4,6 +4,7 @@ import {
   BOOK,
   currentPrice,
   GIFT_LIMITS,
+  LIBRARY_PHONE_PATTERN,
   PAYMENT_METHODS,
   paymentLabelById,
   variantById,
@@ -42,6 +43,7 @@ type GiftOrder = {
   contact: string;
   fullName: string;
   quantity: number;
+  /** Уся інформація про бібліотеку одним рядком — як вона йде в таблицю. */
   library: string;
   paymentMethod: "online";
 };
@@ -58,10 +60,42 @@ const SELF_REQUIRED_FIELDS = [
 
 const GIFT_REQUIRED_FIELDS = ["contact", "fullName"] as const;
 
-const LIBRARY_NOT_SET = "Не вказано — обрати самостійно";
+const LIBRARY_BY_AUTHOR = "На вибір авторки книги";
+
+const LIBRARY_PHONE = new RegExp(`^(?:${LIBRARY_PHONE_PATTERN})$`);
 
 const badRequest = (field: string) =>
   NextResponse.json({ error: `Missing field: ${field}` }, { status: 400 });
+
+/**
+ * Вибір бібліотеки для подарунка. У формі це кілька полів, а в таблиці й
+ * сповіщеннях — один рядок. Некоректне поле повертається як { invalid }.
+ */
+function parseLibrary(
+  payload: Record<string, unknown>,
+): { library: string } | { invalid: string } {
+  if (payload.libraryChoice === "author") return { library: LIBRARY_BY_AUTHOR };
+  if (payload.libraryChoice !== "own") return { invalid: "libraryChoice" };
+
+  const name = cleanText(payload.libraryName);
+  if (!name || name.length > GIFT_LIMITS.libraryName) {
+    return { invalid: "libraryName" };
+  }
+  const phone = cleanText(payload.libraryPhone);
+  if (phone.length > GIFT_LIMITS.libraryPhone || !LIBRARY_PHONE.test(phone)) {
+    return { invalid: "libraryPhone" };
+  }
+  const note = cleanText(payload.libraryNote);
+  if (note.length > GIFT_LIMITS.libraryNote) return { invalid: "libraryNote" };
+
+  return {
+    library: [
+      name,
+      `тел. бібліотекаря: ${phone}`,
+      ...(note ? [`додатково: ${note}`] : []),
+    ].join("; "),
+  };
+}
 
 /**
  * Розбирає тіло запиту в замовлення потрібного типу або повертає назву
@@ -84,8 +118,8 @@ function parseOrder(payload: Record<string, unknown>): Order | string {
     ) {
       return "quantity";
     }
-    const library = cleanText(payload.library);
-    if (library.length > GIFT_LIMITS.library) return "library";
+    const parsed = parseLibrary(payload);
+    if ("invalid" in parsed) return parsed.invalid;
 
     return {
       kind: "gift",
@@ -93,7 +127,7 @@ function parseOrder(payload: Record<string, unknown>): Order | string {
       contact: cleanText(payload.contact),
       fullName: cleanText(payload.fullName),
       quantity,
-      library,
+      library: parsed.library,
       paymentMethod: "online",
     };
   }
@@ -141,7 +175,7 @@ const orderRows = (order: Order): NotifyRow[] =>
         ["Оплата", paymentLabelById(order.paymentMethod) ?? order.paymentMethod],
         ["Платник", order.fullName],
         ["Контакт", order.contact],
-        ["Бібліотека", order.library || LIBRARY_NOT_SET],
+        ["Бібліотека", order.library],
         ["Час", nowTimestamp()],
       ]
     : [
@@ -176,7 +210,7 @@ const sheetRow = (orderId: string, order: Order) =>
         order.contact,
         "",
         "",
-        order.library || LIBRARY_NOT_SET,
+        order.library,
       ]
     : [
         nowTimestamp(),
